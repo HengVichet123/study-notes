@@ -77,29 +77,6 @@ function Gallery() {
   const apps = groups.reduce((n, g) => n + g.items.filter((i) => i.kind === 'App').length, 0)
   return (
     <div className="me">
-      <aside className="me-side" aria-label="All pages">
-        <div className="me-side-in">
-          <div className="me-side-title">Pages</div>
-          {groups.map((g) => (
-            <section key={g.group}>
-              <h2 className="side-course">{g.group}</h2>
-              {g.items.map((it) => {
-                const inner = (
-                  <>
-                    <span className={'me-dot kind-' + it.kind.replace(/\s/g, '-').toLowerCase()} aria-hidden="true" />
-                    <span className="side-title">{it.title}</span>
-                  </>
-                )
-                return it.to ? (
-                  <Link key={it.id} to={it.to} className="side-row" title={it.title}>{inner}</Link>
-                ) : (
-                  <a key={it.id} href={it.href} className="side-row" title={it.title}>{inner}</a>
-                )
-              })}
-            </section>
-          ))}
-        </div>
-      </aside>
       <main className="me-main">
         <section className="me-hero">
           <div className="me-intro">
