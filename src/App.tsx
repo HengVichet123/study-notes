@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { courses, notes } from './notes'
 import { mdxComponents } from './components'
+import { apps, appUrl } from './apps'
 
 function NoteList({ activeSlug }: { activeSlug?: string }) {
   return (
@@ -30,6 +31,25 @@ function NoteList({ activeSlug }: { activeSlug?: string }) {
           </ul>
         </section>
       ))}
+      {apps.length > 0 && (
+        <section className="group">
+          <h2 className="group-header">Apps</h2>
+          <ul className="inset">
+            {apps.map((a) => (
+              <li key={a.slug}>
+                <a href={appUrl(a.slug)} className="row">
+                  <span className="row-section">App</span>
+                  <span className="row-text">
+                    <span className="row-title">{a.title}</span>
+                    <span className="row-sub">{a.summary}</span>
+                  </span>
+                  <span className="chevron" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </nav>
   )
 }
@@ -129,6 +149,17 @@ function SideList({ activeSlug }: { activeSlug?: string }) {
           ))}
         </section>
       ))}
+      {apps.length > 0 && (
+        <section>
+          <h2 className="side-course">Apps</h2>
+          {apps.map((a) => (
+            <a key={a.slug} href={appUrl(a.slug)} className="side-row" title={a.title}>
+              <span className="side-num">↗</span>
+              <span className="side-title">{a.title}</span>
+            </a>
+          ))}
+        </section>
+      )}
     </nav>
   )
 }

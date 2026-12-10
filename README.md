@@ -42,6 +42,7 @@ Live: https://hengvichet123.github.io/study-notes/
 
 Standalone pages (like artifacts) live in `public/apps/<name>/` with their own `index.html`.
 They are copied as-is and served at `https://hengvichet123.github.io/study-notes/apps/<name>/`.
+Add an entry to `src/apps.ts` so the app shows in the sidebar and on the home page.
 
 - `apps/photos-to-sketches/` — rerun of Singer et al. 2022 Experiment 1 (VGG-16 on photos, drawings, sketches)
 
