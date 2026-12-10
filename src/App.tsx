@@ -3,12 +3,16 @@ import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { courses, notes } from './notes'
 import { mdxComponents } from './components'
-import { apps, appUrl } from './apps'
+import { groups, type Item } from './collection'
+
+// The seminar notes reader lists class notes only; paper notes have their own card on the home page.
+const readerCourses = courses.filter((c) => !c.notes.every((n) => n.slug.startsWith('honda-')))
+const readerCount = readerCourses.reduce((k, c) => k + c.notes.length, 0)
 
 function NoteList({ activeSlug }: { activeSlug?: string }) {
   return (
     <nav className="note-list" aria-label="Notes">
-      {courses.map(({ course, notes }) => (
+      {readerCourses.map(({ course, notes }) => (
         <section key={course} className="group">
           <h2 className="group-header">{course}</h2>
           <ul className="inset">
@@ -31,40 +35,62 @@ function NoteList({ activeSlug }: { activeSlug?: string }) {
           </ul>
         </section>
       ))}
-      {apps.length > 0 && (
-        <section className="group">
-          <h2 className="group-header">Apps</h2>
-          <ul className="inset">
-            {apps.map((a) => (
-              <li key={a.slug}>
-                <a href={appUrl(a.slug)} className="row">
-                  <span className="row-section">App</span>
-                  <span className="row-text">
-                    <span className="row-title">{a.title}</span>
-                    <span className="row-sub">{a.summary}</span>
-                  </span>
-                  <span className="chevron" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </nav>
   )
 }
 
-function Home() {
+function NotesHome() {
   return (
     <div className="page home">
       <header className="large-title">
-        <h1>Study Notes</h1>
+        <p className="kicker"><Link to="/">← All pages</Link></p>
+        <h1>Seminar notes</h1>
         <p className="subtitle">
-          Classes and materials, explained step by step. {courses.length}{' '}
-          {courses.length === 1 ? 'course' : 'courses'}, {notes.length} {notes.length === 1 ? 'note' : 'notes'}.
+          Classes and materials, explained step by step. {readerCourses.length}{' '}
+          {readerCourses.length === 1 ? 'course' : 'courses'}, {readerCount} {readerCount === 1 ? 'note' : 'notes'}.
         </p>
       </header>
       <NoteList />
+    </div>
+  )
+}
+
+function Card({ it }: { it: Item }) {
+  const body = (
+    <>
+      <span className={'card-kind kind-' + it.kind.replace(/\s/g, '-').toLowerCase()}>{it.kind}</span>
+      <span className="card-title">{it.title}</span>
+      <span className="card-sum">{it.summary}</span>
+      {it.meta && <span className="card-meta">{it.meta}</span>}
+    </>
+  )
+  return it.to ? (
+    <Link to={it.to} className="card">{body}</Link>
+  ) : (
+    <a href={it.href} className="card">{body}</a>
+  )
+}
+
+function Gallery() {
+  const count = groups.reduce((n, g) => n + g.items.length, 0)
+  return (
+    <div className="gallery">
+      <header className="large-title">
+        <h1>Study Notes</h1>
+        <p className="subtitle">
+          My pages for classes: notes, apps, experiments and talks. {count} {count === 1 ? 'page' : 'pages'}.
+        </p>
+      </header>
+      {groups.map((g) => (
+        <section key={g.group} className="group">
+          <h2 className="group-header">{g.group}</h2>
+          <div className="cards">
+            {g.items.map((it) => (
+              <Card key={it.id} it={it} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
@@ -78,7 +104,7 @@ function NotePage() {
         <header className="large-title">
           <h1>Note not found</h1>
           <p className="subtitle">
-            There is no note called “{slug}”. <Link to="/">Go back to all notes</Link>.
+            There is no note called “{slug}”. <Link to="/notes">Go back to all notes</Link>.
           </p>
         </header>
       </div>
@@ -132,7 +158,7 @@ function MenuIcon() {
 function SideList({ activeSlug }: { activeSlug?: string }) {
   return (
     <nav className="side-list" aria-label="Notes">
-      {courses.map(({ course, notes }) => (
+      {readerCourses.map(({ course, notes }) => (
         <section key={course}>
           <h2 className="side-course">{course}</h2>
           {notes.map((n) => (
@@ -149,17 +175,6 @@ function SideList({ activeSlug }: { activeSlug?: string }) {
           ))}
         </section>
       ))}
-      {apps.length > 0 && (
-        <section>
-          <h2 className="side-course">Apps</h2>
-          {apps.map((a) => (
-            <a key={a.slug} href={appUrl(a.slug)} className="side-row" title={a.title}>
-              <span className="side-num">↗</span>
-              <span className="side-title">{a.title}</span>
-            </a>
-          ))}
-        </section>
-      )}
     </nav>
   )
 }
@@ -175,7 +190,7 @@ const readCollapsed = () => {
 
 export default function App() {
   const { pathname } = useLocation()
-  const activeSlug = pathname.slice(1) || undefined
+  const activeSlug = pathname === '/notes' ? undefined : pathname.slice(1) || undefined
   const current = notes.find((n) => n.slug === activeSlug)
   const [collapsed, setCollapsed] = useState(readCollapsed) // laptop: sidebar shrunk to an icon strip
   const [mobileOpen, setMobileOpen] = useState(false) // phone: sidebar slid over the page
@@ -186,8 +201,8 @@ export default function App() {
   }, [pathname])
 
   useEffect(() => {
-    document.title = current ? `${current.title} · Study Notes` : 'Study Notes'
-  }, [current])
+    document.title = current ? `${current.title} · Study Notes` : pathname === '/notes' ? 'Seminar notes · Study Notes' : 'Study Notes'
+  }, [current, pathname])
 
   useEffect(() => {
     try {
@@ -214,12 +229,14 @@ export default function App() {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
   }, [mobileOpen])
 
+  if (pathname === '/') return <Gallery />
+
   return (
     <div className={'shell' + (collapsed ? ' is-collapsed' : '') + (mobileOpen ? ' is-mobile-open' : '')}>
       <div className="scrim" onClick={() => setMobileOpen(false)} aria-hidden="true" />
       <aside className="sidebar" aria-label="Notes list">
         <div className="sb-top">
-          <Link to="/" className="sb-title">Study Notes</Link>
+          <Link to="/" className="sb-title" title="All pages">← All pages</Link>
           <button
             type="button"
             className="icon-btn sb-toggle"
@@ -234,7 +251,7 @@ export default function App() {
             ✕
           </button>
         </div>
-        <Link to="/" className="icon-btn sb-rail-home" aria-label="All notes" title="All notes">
+        <Link to="/" className="icon-btn sb-rail-home" aria-label="All pages" title="All pages">
           <HomeIcon />
         </Link>
         <div className="sb-body">
@@ -247,11 +264,11 @@ export default function App() {
           <button type="button" className="icon-btn" onClick={() => setMobileOpen(true)} aria-label="Open menu" aria-expanded={mobileOpen}>
             <MenuIcon />
           </button>
-          <span className="mobile-bar-title">{current ? current.title : 'Study Notes'}</span>
+          <span className="mobile-bar-title">{current ? current.title : 'Seminar notes'}</span>
         </div>
         <main className="content">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/notes" element={<NotesHome />} />
             <Route path="/:slug" element={<NotePage />} />
           </Routes>
         </main>

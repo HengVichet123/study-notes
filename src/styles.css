@@ -356,3 +356,32 @@ text.fill-blue { fill: var(--blue); }
 .story-inset svg { width: 100%; height: auto; display: block; font-family: var(--font); }
 .story-inset-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .story-inset-note { font-size: 12px; color: var(--label-2); margin-top: 4px; }
+
+/* ---------- home: collection of pages ---------- */
+.gallery {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 40px 72px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.gallery .group { margin-top: 32px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.card {
+  display: flex; flex-direction: column; gap: 6px;
+  min-height: 168px; padding: 16px 18px 14px;
+  background: var(--card); border-radius: 16px; color: var(--label);
+  box-shadow: 0 0.5px 0 var(--sep);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
+.card-kind {
+  align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  color: var(--indigo); background: color-mix(in srgb, var(--indigo) 12%, transparent);
+}
+.kind-app { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
+.kind-paper-note { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.kind-talk { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+.card-title { font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+.card-sum { font-size: 15px; line-height: 1.4; color: var(--label-2); flex: 1; }
+.card-meta { font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }

@@ -1,6 +1,7 @@
 # Study Notes
 
-My documentation of classes and materials, explained step by step.
+A collection of my pages for classes: note readers, paper notes, apps, experiments, talks.
+The home page shows one card per page, grouped by class.
 Live: https://hengvichet123.github.io/study-notes/
 
 ## Add a new note
@@ -38,13 +39,14 @@ Live: https://hengvichet123.github.io/study-notes/
 - **3D scenes:** three.js + react-three-fiber + drei (`src/figures/Epipolar3D.tsx` is the example). Load them with `React.lazy`, so only the page that uses 3D downloads it.
 - **2D figures:** plain SVG in React (see `src/figures/`). Animate with `requestAnimationFrame` and state; respect `prefers-reduced-motion`.
 
-## Apps
+## Add a page to the home collection
 
-Standalone pages (like artifacts) live in `public/apps/<name>/` with their own `index.html`.
-They are copied as-is and served at `https://hengvichet123.github.io/study-notes/apps/<name>/`.
-Add an entry to `src/apps.ts` so the app shows in the sidebar and on the home page.
+Every card on the home page is one entry in `src/collection.ts` (`group` = the class, `kind` = Notes / Paper note / App / Talk / Page).
 
-- `apps/photos-to-sketches/` — rerun of Singer et al. 2022 Experiment 1 (VGG-16 on photos, drawings, sketches)
+- A note: `to: '/<note-slug>'`. The seminar notes reader is `to: '/notes'`.
+- A standalone app: put it in `public/apps/<name>/index.html` (copied as-is, served at
+  `https://hengvichet123.github.io/study-notes/apps/<name>/`) and use `href: appUrl('<name>')`.
+- Any other page: `href: 'https://...'`.
 
 ## Run locally
 
