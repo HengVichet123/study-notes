@@ -63,6 +63,26 @@ VGG-16 works in stages. The paper reads the output at 7 checkpoints, plus raw pi
 - **Fc1** (4,096): whole-object code
 - **Fc2** (4,096): code just before the answer
 
+### What "Pool" means
+
+Pooling shrinks a feature map by keeping only the strongest value in each small area. VGG uses **max pooling** over 2×2 blocks, so width and height halve.
+
+```
+ 1  3 | 2  0
+ 5  2 | 1  4     →     5  4
+------+------          9  6
+ 0  9 | 6  2
+ 4  1 | 3  1
+```
+
+Each 2×2 block keeps its largest number: (1, 3, 5, 2) → 5, (2, 0, 1, 4) → 4, (0, 9, 4, 1) → 9, (6, 2, 3, 1) → 6. A 4×4 map becomes 2×2.
+
+- **Smaller:** a quarter of the numbers, so later layers are cheaper.
+- **Small shifts don't matter:** an edge that moves 1 pixel inside its block gives the same maximum.
+- **Later layers see more:** after several pools, a 3×3 filter covers a big part of the image, so it can detect parts and whole objects.
+
+VGG-16 has one pool at the end of each of its 5 blocks (224 → 112 → 56 → 28 → 14 → 7 pixels wide). The channels stay the same through a pool. So **"Pool4" just means the output of block 4**, after its pooling step.
+
 ## RSA: what "similar" means
 
 At one layer, take the 42 photos and ask which pairs look alike to the network (dog close to cat, far from car). Write it as a 42×42 matrix of dissimilarities, $1 - r$ (Pearson). Do the same for the 42 drawings. Then correlate the two matrices (Spearman).
@@ -86,6 +106,25 @@ High means the network **arranges** the drawings the same way as the photos, whi
 
 <SayIt>
 写真で学習したCNNでも、Pool4までは写真と線画をほぼ同じように表現しています。崩れるのは後半の層で、写真のテクスチャに偏っているためです。後半の層だけを線画で再学習すると線画は認識できるようになりますが、スケッチはまだ難しいです。
+</SayIt>
+
+## The key finding
+
+**A photo-trained CNN already "sees" drawings correctly in its early and middle layers. It fails only in its later layers, which are biased toward photo texture.**
+
+1. **Where it breaks:** alike up to Pool4 (about 0.8), split after it (about 0.15 at Fc2).
+2. **Why:** the later layers rely on photo texture, which drawings lack. The shape-biased SIN keeps more similarity late and gets 0.50 on drawings.
+3. **Test:** FT retrains only the later layers and drawings go from 0.14 to 0.79.
+
+**So what?**
+
+- **No need to train from scratch.** Keep the layers up to Pool4 and retrain only the top with a small drawing set (51k images, not 1.4M).
+- **Both earlier claims were right, at different layers.** "Represents drawings like photos" is true early; "fails on drawings" is true at the output.
+- **Low accuracy does not mean nothing was learned.** The drawing information is still inside (decoding works, it still matches humans), just in a format the final layer cannot read. Look inside layer by layer, not only at accuracy.
+- **Still a gap with humans.** Sketches stay at 0.21 even after FT, so a standard CNN is a limited model of human vision.
+
+<SayIt>
+写真で学習したCNNは、Pool4までは線画を写真と同じように表現できている。失敗の原因は後半の層の写真テクスチャへの偏りで、後半だけ再学習すれば線画は認識できる（スケッチは除く）。
 </SayIt>
 
 ## Our rerun
@@ -117,6 +156,18 @@ Train a linear SVM on one image type and test on the same type (drawings → dra
 </QA>
 <QA q="What is VGG?">
 An image classifier from Oxford's Visual Geometry Group (Simonyan and Zisserman, ICLR 2015). Its idea is only depth: stacks of 3×3 convolutions with pooling, 16 or 19 layers. Three 3×3 layers see 7×7 with 27C² weights instead of 49C². 138M parameters, 2nd in ImageNet 2014 classification.
+</QA>
+<QA q="Is FT only the later layers?">
+Yes. Everything up to Pool4 (conv1-1 to conv4-3) is frozen with the ImageNet weights. Only conv5-1 to conv5-3, Pool5 and the fully connected layers are retrained, on ImageNet-Sketch (about 51,000 drawings, SGD, learning rate 0.001, momentum 0.7). They cut at Pool4 because that is where photo and drawing representations split.
+</QA>
+<QA q="Is FT the finding?">
+No. FT is the **test** of the finding. The finding (Experiments 1 and 2) is that the early layers already handle drawings and the later layers break. FT checks it: if that is true, retraining only the later layers should fix drawings, and it does (0.14 → 0.79). Fine-tuning the top is a standard technique, used here as an experiment.
+</QA>
+<QA q="Is FT the solution?">
+Only partly. It fixes drawings (0.79, close to photos at 0.86) but not sketches (0.21, people get 0.90). It is still below humans on every type, it makes the photo representations match people a bit less, and it needs labelled drawings for every class. The authors point to other ideas for abstract images (global shape processing, recurrent networks, language-trained models like CLIP) and leave it open.
+</QA>
+<QA q="Why not stop at the early layers?">
+The early layers describe the image (edges, curves, parts) but do not say which object it is. Something after Pool4 must turn "these parts" into "this object out of 1000". That is what FT does: keep up to Pool4 and train a new top. The problem was never having later layers; it was that they were trained only on photos.
 </QA>
 </QAList>
 
