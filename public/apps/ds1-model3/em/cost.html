@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long does Model 3 training take?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fafafa;--ink:#18181b;--mut:#5b5b63;--line:#e2e2e6;--A:#b42318;--B1:#1f3a93;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{padding:28px max(2.5vw,16px) 96px;max-width:1100px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.1;letter-spacing:-.025em;font-weight:600;margin:24px 0 10px}
+h2{font-size:21px;letter-spacing:-.015em;font-weight:600;margin:52px 0 6px}
+p{max-width:72ch;margin:6px 0}.mut{color:var(--mut)}
+a{color:inherit;text-underline-offset:3px}
+.btn{font:500 15px var(--sans);min-height:38px;padding:6px 14px;border:1px solid var(--ink);background:#fff;cursor:pointer;border-radius:0;color:var(--ink)}
+.link{border:0;background:none;padding:2px 0;color:var(--mut);text-decoration:underline;text-decoration-color:#c9c9cf;text-underline-offset:4px;cursor:pointer;font:15px var(--sans)}
+.link:hover{color:var(--ink);text-decoration-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--mut)}
+input{min-height:38px;padding:6px 10px;border:1px solid #c9c9cf;background:#fff;border-radius:0;font:15px var(--mono);color:var(--ink);width:140px}
+input:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.lrow{display:grid;grid-template-columns:repeat(3,140px) 40px minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}
+.lrow.head{font-size:12.5px;font-weight:500;color:var(--mut);margin-top:12px}
+.lrow .x{min-height:38px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--mut)}
+.lrow .c{font:12.5px var(--mono);color:var(--mut)}
+.res{margin-top:18px;overflow-x:auto}.res table{border-collapse:collapse;min-width:820px}
+.res th{font-size:13px;font-weight:500;color:var(--mut);text-align:right;padding:6px 0 6px 36px;border-bottom:1px solid var(--line)}.res th:first-child{text-align:left;padding-left:0}
+.res td{padding:10px 0 10px 36px;text-align:right;font:500 22px var(--mono);letter-spacing:-.02em;border-bottom:1px solid var(--line);vertical-align:top}.res td:first-child{text-align:left;padding-left:0;font:600 17px var(--sans)}
+.res td i{display:block;font:normal 13px var(--mono);color:var(--mut);letter-spacing:0}
+.calc{margin-top:16px;font:14px var(--mono)}.calc p{margin:2px 0;max-width:none}
+.warn{border-left:2px solid var(--A);padding:4px 0 4px 12px;margin-top:16px;max-width:80ch}
+code{font:14px var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="mut"><a href="https://model3-demo.vercel.app/">← Results</a></p>
+<h1>How long does Model 3 training take?</h1>
+<p class="mut"><b style="color:var(--A)">A</b> scores every alignment of every pair, every round: (l + 1)<sup>m</sup> per pair (l English words, m French words, +1 for NULL).</p>
+<p class="mut"><b style="color:var(--B1)">B1</b> scores only the alignments its hill climb looks at: the neighborhood of each step, 1 + m·l moves + up to m(m − 1)/2 swaps, about 1.16 neighborhoods per pair in our run.</p>
+
+<h2>1 · The corpus</h2>
+<p class="mut">One row per group of pairs with the same lengths. One row with average lengths is a quick guess; several rows give the exact count.</p>
+<div class="row" id="presets">
+  <button class="link" data-p="ours">Our Tatoeba corpus (15,213 pairs, 2–5 words)</button>
+  <button class="link" data-p="avg">Same corpus as one row of average lengths</button>
+  <button class="link" data-p="one">One row</button>
+</div>
+<div class="lrow head"><span>pairs</span><span>English words (l)</span><span>French words (m)</span><span></span><span></span></div>
+<div id="rows"></div>
+<button class="btn" id="add" style="margin-top:10px">+ Add row</button>
+
+<h2>2 · The computer and the runs</h2>
+<div class="row"><label class="f">Cores<input id="cores" type="number" min="1" value="1"></label></div>
+<div class="row"><b style="color:var(--A);width:40px">A</b>
+  <label class="f">Speed: alignments per second (one core)<input id="us" type="number" step="any" min="1" value="150269"></label>
+  <label class="f">Model 3 rounds<input id="rounds" type="number" min="1" value="17"></label>
+</div>
+<div class="row"><b style="color:var(--B1);width:40px">B1</b>
+  <label class="f">Speed: alignments per second (one core)<input id="usB" type="number" step="any" min="1" value="104017"></label>
+  <label class="f">Model 3 rounds<input id="roundsB" type="number" min="1" value="15"></label>
+  <label class="f">Neighborhoods per pair<input id="nb" type="number" step="any" min="1" value="1.16"></label>
+  <label class="f">Model 1 rounds first<input id="m1B" type="number" min="0" value="5"></label>
+</div>
+
+
+<h2>3 · The answer</h2>
+<div class="res" id="res"></div>
+<div id="warn"></div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const OURS = [[2,2,149],[2,3,419],[2,4,91],[2,5,47],[3,2,314],[3,3,1161],[3,4,1651],[3,5,963],[4,2,111],[4,3,971],[4,4,2646],[4,5,2492],[5,2,30],[5,3,276],[5,4,1402],[5,5,2490]];
+const PRESETS = { ours: OURS.map(([l, m, n]) => [n, l, m]), avg: [[15213, 3.914, 4.129]], one: [[1000, 5, 5]] };
+const fmt = (x) => (x >= 1e15 ? x.toExponential(2).replace("e+", " × 10^") : Math.round(x).toLocaleString("en-US"));
+function dur(s) {
+  if (!isFinite(s)) return "∞";
+  const u = [["years", 31557600], ["days", 86400], ["hours", 3600], ["minutes", 60], ["seconds", 1]];
+  if (s >= 1e3 * 31557600) return (s / 31557600).toExponential(2).replace("e+", " × 10^") + " years";
+  for (const [n, k] of u) if (s >= 2 * k || k === 1 && s >= 1) return `${(s / k).toFixed(s / k < 10 ? 1 : 0)} ${n}`;
+  return `${(s * 1000).toFixed(1)} ms`;
+}
+const nbh = (l, m) => 1 + m * l + m * (m - 1) / 2;   // one neighborhood: the alignment, m·l moves, up to m(m-1)/2 swaps
+const SP_M1 = 1378792;   // word pairs per second, Model 1 (our M1 run: 3,131,530 in 2.3 s)
+function rowHTML(n, l, m) { return `<div class="lrow"><input class="n" type="number" min="0" value="${n}"><input class="l" type="number" min="1" step="any" value="${l}"><input class="m" type="number" min="1" step="any" value="${m}"><button class="x" title="Remove row" aria-label="Remove row">✕</button><span class="c"></span></div>`; }
+function setRows(R) { $("rows").innerHTML = R.map((r) => rowHTML(...r)).join(""); calc(); }
+function calc() {
+  let pairs = 0, per = 0, perB = 0, perM1 = 0;
+  const nb = +$("nb").value || 1;
+  for (const r of $("rows").children) {
+    const n = +r.querySelector(".n").value || 0, l = +r.querySelector(".l").value || 0, m = +r.querySelector(".m").value || 0;
+    const a = (l + 1) ** m;
+    const b = Math.min(a, nb * nbh(l, m));
+    r.querySelector(".c").textContent = `A ${fmt(a)} · B1 about ${fmt(b)} alignments each`;
+    pairs += n; per += n * a; perB += n * b; perM1 += n * m * (l + 1);
+  }
+  const us = +$("us").value || 0, usB = +$("usB").value || 0, cores = Math.max(1, +$("cores").value || 1);
+  const R = Math.max(1, +$("rounds").value || 1), RB = Math.max(1, +$("roundsB").value || 1), K = Math.max(0, +$("m1B").value || 0);
+  const cr = us ? per / us : Infinity, all = cr * R, crB = usB ? perB / usB : Infinity, m1 = K * perM1 / SP_M1, allB = crB * RB + m1;
+  const on = (x) => cores > 1 ? `<i>on ${cores} cores: ${dur(x / cores)}</i>` : "";
+  $("res").innerHTML = `<table><tr><th></th><th>alignments per Model 3 round</th><th>alignments per second</th><th>CPU time per round</th><th>CPU time, all rounds</th></tr>
+    <tr><td style="color:var(--A)">A</td><td>${fmt(per)}<i>${fmt(pairs)} pairs</i></td><td>${fmt(us)}<i>one core</i></td><td>${dur(cr)}${on(cr)}</td><td>${dur(all)}<i>${R} rounds</i>${on(all)}</td></tr>
+    <tr><td style="color:var(--B1)">B1</td><td>${fmt(perB)}<i>about</i></td><td>${fmt(usB)}<i>one core</i></td><td>${dur(crB)}${on(crB)}</td><td>${dur(allB)}<i>${K} Model 1 + ${RB} Model 3 rounds</i>${on(allB)}</td></tr></table>
+`;
+  const rows = $("rows").children.length;
+  $("warn").innerHTML = (rows === 1 && pairs > 1 ? `<p class="warn">With one row, every pair gets the average lengths. Because (l + 1)<sup>m</sup> grows so fast, the longer pairs cost far more than the average suggests, so this <b>underestimates</b>. Our corpus as one row of averages gives 10,890,034 alignments per round; the real count is 32,324,870, three times more.</p>` : "");
+}
+$("rows").addEventListener("input", calc);
+$("rows").addEventListener("click", (e) => { const x = e.target.closest(".x"); if (!x) return; x.parentElement.remove(); if (!$("rows").children.length) setRows([[1000, 5, 5]]); calc(); });
+$("add").onclick = () => { $("rows").insertAdjacentHTML("beforeend", rowHTML(100, 5, 5)); calc(); };
+$("presets").onclick = (e) => { const b = e.target.closest("button"); if (b) setRows(PRESETS[b.dataset.p]); };
+for (const id of ["us", "usB", "cores", "rounds", "roundsB", "nb", "m1B"]) $(id).addEventListener("input", calc);
+setRows(PRESETS.ours);
+</script>
+</body>
+</html>

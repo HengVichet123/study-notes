@@ -64,9 +64,8 @@ export const items: Item[] = [
     href: appUrl('vgg-block1'),
     meta: 'Animated slide',
   },
-  // ds1-model3 card goes back once its video is in
-  // classPage('ds1-model3', 'Data Science and Analysis 1', 'Talk', 'Training IBM Model 3 in Practice',
-    // 'Knight workbook sections 28 to 33: recorded talk, live slides, and two demos you can run.', 'Video · slides · demos', 'files/model3_demo.jpg'),
+  classPage('ds1-model3', 'Data Science and Analysis 1', 'Talk', 'Training IBM Model 3 in Practice',
+    'Knight workbook sections 28 to 33: recorded talk, live slides, and two demos you can run.', 'Video · slides · demos', 'files/model3_demo.jpg'),
   classPage('xr-psychology-1', 'XR and Psychology 1', 'Talk', 'Matching the senses',
     'One pair of glasses that keeps your eyes and inner ear in sync in XR.', 'Video · 15 slides', 'files/talk_poster.jpg'),
   classPage('robot-perception-1', 'Robotic Perception and HRI 1', 'Report', 'Bayesian filtering for 6DoF pose tracking',

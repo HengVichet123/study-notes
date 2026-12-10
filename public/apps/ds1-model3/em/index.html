@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EM for IBM Model 1 and Model 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fafafa;--ink:#18181b;--mut:#5b5b63;--line:#e2e2e6;--soft:#f1f1f3;
+--M1:#7a5a00;--A:#b42318;--B1:#1f3a93;--B2:#16803c;--en:#b45309;--fr:#1f5f99;
+--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{padding:28px max(2.5vw,16px) 96px}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:24px 0 10px}
+h2{font-size:22px;letter-spacing:-.015em;font-weight:600;margin:64px 0 6px}
+h3{font-size:15px;font-weight:600;margin:28px 0 6px}
+p{max-width:72ch;margin:6px 0}.mut{color:var(--mut)}
+.en{color:var(--en)}.fr{color:var(--fr)}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{font:500 15px var(--sans);min-height:40px;padding:6px 16px;border:1px solid var(--ink);background:#fff;cursor:pointer;border-radius:0}
+.btn.dark{background:var(--ink);color:#fafafa}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.link{border:0;background:none;padding:2px 0;color:var(--mut);text-decoration:underline;text-decoration-color:#c9c9cf;text-underline-offset:4px;cursor:pointer;font-size:15px}
+.link:hover,.link.on{color:var(--ink);text-decoration-color:var(--ink)}
+.prow{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center;margin-top:6px;max-width:980px}
+.prow.head{font-size:12.5px;font-weight:500;color:var(--mut);margin-top:14px}
+.prow .k{font:12.5px var(--mono);color:var(--mut);text-align:right}
+.prow input{min-height:38px;padding:6px 10px;border:1px solid #c9c9cf;background:#fff;border-radius:0;font-size:15px}
+.prow input.e{color:var(--en)}.prow input.f{color:var(--fr)}
+.prow .x{min-height:38px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--mut)}
+.prow .x:hover{color:var(--ink);border-color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--mut)}
+label.f input,label.f select{min-height:40px;padding:6px 10px;border:1px solid #c9c9cf;background:#fff;border-radius:0;font-size:15px;color:var(--ink)}
+label.f input{width:7em}
+.err{color:var(--A);font-size:14px}
+.stats{font:13.5px var(--mono);color:var(--mut);margin-top:8px}
+table{border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:5px 12px 5px 0;text-align:left;white-space:nowrap}
+thead th{color:var(--mut);font-weight:500;font-size:12.5px;border-bottom:1px solid var(--ink)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-size:13px}
+.scroll{overflow-x:auto}
+.mtabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-top:14px}
+.mtabs button{border:0;background:none;padding:10px 0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;font:500 15px var(--sans);color:var(--mut);cursor:pointer}
+.mtabs button.on{color:var(--c);border-bottom-color:var(--c)}
+.mtabs button:disabled{opacity:.35;cursor:default}
+.step{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:16px}
+.step input[type=range]{flex:1 1 260px;accent-color:var(--ink)}
+.step b{font:500 15px var(--mono)}
+.nums{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:14px}
+.nums div span{display:block;font-size:12.5px;color:var(--mut)}
+.nums div b{font:500 22px var(--mono);letter-spacing:-.02em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 48px;align-items:start}
+.cell{font-family:var(--mono);font-size:13px;text-align:right}
+.al{display:grid;grid-template-columns:minmax(0,auto) 140px 72px;gap:3px 14px;align-items:center;margin-top:8px;font-size:14px}
+.al .bar{height:6px;background:var(--c)}
+.al .w{font:12.5px var(--mono);text-align:right;color:var(--mut)}
+.al .pk{font:600 10.5px var(--mono);color:var(--c);margin-left:6px}
+.chip{font:12.5px var(--mono);color:var(--mut)}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;margin-top:10px}
+.box{border:1px solid var(--line);background:#fff;padding:12px 14px}
+.box .hd{font-size:14px;font-weight:600;margin-bottom:2px}
+.box .sub{font:12px var(--mono);color:var(--mut)}
+.box .al{grid-template-columns:minmax(0,1fr) 70px 56px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 32px}
+.fig{width:100%;max-width:900px;height:auto;display:block;margin-top:10px}
+.fig text{font:11px var(--mono);fill:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:22px;height:2px;vertical-align:middle;margin-right:8px}
+kbd{font:12px var(--mono);border:1px solid var(--line);padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>EM for IBM Model 1 and Model 3</h1>
+<p class="mut">Write or pick a corpus, train four ways, then step through every round.</p>
+<p class="mut"><a href="cost.html">How long would Model 3 alone take on a bigger corpus? →</a></p>
+
+<h2>1 · Corpus</h2>
+<div class="row" id="presets"></div>
+<div class="prow head"><span></span><span>English</span><span>French</span><span></span></div>
+<div id="rows"></div>
+<button class="btn" id="addp" style="margin-top:10px">+ Add sentence pair</button>
+<div class="stats" id="stats"></div>
+<div class="err" id="cerr"></div>
+
+<h2>2 · Train</h2>
+<div class="row">
+  <label class="f">Stop<select id="stop"><option value="fixed">after a fixed number of rounds</option><option value="conv">when it converges</option></select></label>
+  <label class="f" id="toll" hidden>Converged when gain is below (%)<input id="tol" type="number" min="0.0001" max="50" step="any" value="0.1"></label>
+  <label class="f"><span id="roundsl">Rounds per run</span><input id="rounds" type="number" min="1" max="50" value="10"></label>
+  <label class="f">B1, B2: Model 1 rounds before Model 3<input id="m1r" type="number" min="1" max="49" value="5"></label>
+  <label class="f">Start t(f | e)<select id="start"><option value="uniform">uniform</option><option value="random">random</option></select></label>
+  <label class="f" id="seedl" hidden>Seed<input id="seed" type="number" min="1" value="1"></label>
+  <button class="btn dark" id="run">Train</button>
+  <span class="mut" id="prog"></span>
+</div>
+<p class="mut" id="convnote" hidden style="margin-top:12px">Converged: perplexity improves by less than <span id="tolv">0.1%</span> from one round to the next. B1 and B2 check this only in their Model 3 rounds.</p>
+<p class="mut" style="margin-top:14px"><b style="color:var(--M1)">M1</b> Model 1 only.
+<b style="color:var(--A)">A</b> Model 3, counts every alignment.
+<b style="color:var(--B1)">B1</b> Model 1 first, then Model 3 counting only the neighbors of the peak found by hill climbing from Model 1's best alignment.
+<b style="color:var(--B2)">B2</b> B1 plus extra climbs with one link held fixed.</p>
+
+<div id="out" hidden>
+<h2>3 · Compare</h2>
+<div class="scroll"><table id="cmp"></table></div>
+<svg class="fig" id="ppfig" viewBox="0 0 900 260"></svg>
+<div class="legend" id="pplegend"></div>
+
+<h2>4 · Step through</h2>
+<div class="mtabs" id="mtabs"></div>
+<div class="step">
+  <button class="btn" id="prev">◀</button>
+  <input type="range" id="rd" min="0" max="10" value="0">
+  <button class="btn" id="next">▶</button>
+  <b id="rdl"></b>
+</div>
+<div class="nums" id="nums"></div>
+
+<h3>How this round was computed</h3>
+<p class="mut" id="howp"></p>
+<div class="boxes" id="how"></div>
+<h3>t(f | e) after this round</h3>
+<div class="scroll" id="ttab"></div>
+<div id="m3p"></div>
+</div>
+</div>
+
+<script>
+"use strict";
+const MAXF = 3, CAP = 3e6, MAXW = 7;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const RUNS = [["M1", "--M1"], ["A", "--A"], ["B1", "--B1"], ["B2", "--B2"]];
+
+/* ---------------- corpus ---------------- */
+const PRESETS = {
+  "Knight's example": "b c | x y\nb | y",
+  "House and car (20 pairs)": `the house | la maison
+the car | la voiture
+the flower | la fleur
+blue house | maison bleue
+the blue house | la maison bleue
+the blue car | la voiture bleue
+the red car | la voiture rouge
+the red flower | la fleur rouge
+a house | une maison
+a red house | une maison rouge
+a blue flower | une fleur bleue
+the house is blue | la maison est bleue
+the car is red | la voiture est rouge
+the house is not red | la maison n' est pas rouge
+the car is not blue | la voiture n' est pas bleue
+i see the house | je vois la maison
+i see a blue car | je vois une voiture bleue
+i see the red flower | je vois la fleur rouge
+we see the car | nous voyons la voiture
+we see the blue house | nous voyons la maison bleue`,
+  "Tatoeba (24 pairs)": `i really love you | je vous aime vraiment
+this is it | ça y est
+i have it | je l' ai
+who did that | qui a fait ça
+who is it | qui est-ce
+who is he | qui est-ce
+tom did it all | tom a tout fait
+i did everything | j' ai tout fait
+i like french | j' aime le français
+who did this | qui a fait ça
+who is that | qui est-ce
+i do want it | je le veux
+is that tom | est-ce tom
+how did it go | comment c' était
+there you are | tu y es
+who has it | qui l' a
+that was me | c' était moi
+it was tom | c' était tom
+go now | va maintenant
+i want one | j' en veux un
+did you do it | l' as-tu fait
+it was very good | c' était très bien
+who did it | qui l' a fait
+who is tom really | qui est vraiment tom`,
+  "Empty": "",
+};
+function tok(s, fr) {
+  s = s.toLowerCase().replace(/[’`]/g, "'");
+  if (fr) s = s.replace(/\b(c|d|j|l|m|n|s|t|qu)'(?=\S)/g, "$1' ");
+  return s.replace(/[.,!?;:"«»()…]/g, " ").split(/\s+/).filter(Boolean);
+}
+function parse(text) {
+  const pairs = [], errs = [];
+  text.split("\n").forEach((line, k) => {
+    if (line.trim() === "|") return;   // an empty row
+    const parts = line.split("|");
+    if (parts.length !== 2) { errs.push(`pair ${k + 1}: fill in both sides`); return; }
+    const e = tok(parts[0], false), f = tok(parts[1], true);
+    if (!e.length || !f.length) { errs.push(`pair ${k + 1}: fill in both sides`); return; }
+    if (e.length > MAXW || f.length > MAXW) { errs.push(`pair ${k + 1}: at most ${MAXW} words per side`); return; }
+    pairs.push({ e, f });
+  });
+  const cost = pairs.reduce((s, p) => s + (p.e.length + 1) ** p.f.length, 0);
+  if (pairs.length && cost > CAP) errs.push(`${fmt(cost)} alignments per round: too many for a browser (limit ${fmt(CAP)}). Use shorter sentences or fewer pairs.`);
+  return { pairs, errs, cost };
+}
+const fmt = (x) => Math.round(x).toLocaleString("en-US");
+function showStats() {
+  const { pairs, errs, cost } = parse(corpusText());
+  const ev = new Set(pairs.flatMap((p) => p.e)), fv = new Set(pairs.flatMap((p) => p.f));
+  $("stats").textContent = pairs.length ? `${pairs.length} pairs · ${ev.size} English / ${fv.size} French words · ${fmt(cost)} alignments per round` : "";
+  $("cerr").innerHTML = errs.map(esc).join("<br>");
+  $("run").disabled = !pairs.length || errs.length > 0;
+}
+$("presets").innerHTML = Object.keys(PRESETS).map((k) => `<button class="link" data-k="${esc(k)}">${esc(k)}</button>`).join("");
+// one row per sentence pair: English and French in their own boxes
+const clean = (x) => x.replace(/\|/g, " ");
+const corpusText = () => [...$("rows").children].map((r) => `${clean(r.querySelector(".e").value)} | ${clean(r.querySelector(".f").value)}`).join("\n");
+function rowHTML(e, f) { return `<div class="prow"><span class="k"></span><input class="e" value="${esc(e)}" spellcheck="false" aria-label="English"><input class="f" value="${esc(f)}" spellcheck="false" aria-label="French"><button class="x" title="Remove this pair" aria-label="Remove this pair">✕</button></div>`; }
+function renumber() { [...$("rows").children].forEach((r, k) => { r.querySelector(".k").textContent = k + 1; }); }
+function setRows(text) {
+  const L = text.split("\n").filter((l) => l.trim()).map((l) => { const [e, f = ""] = l.split("|"); return [e.trim(), f.trim()]; });
+  if (!L.length) L.push(["", ""]);
+  $("rows").innerHTML = L.map(([e, f]) => rowHTML(e, f)).join(""); renumber(); showStats();
+}
+$("presets").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; setRows(PRESETS[b.dataset.k]); if (b.dataset.k === "Empty") $("rows").querySelector(".e").focus(); };
+$("rows").addEventListener("input", showStats);
+$("rows").addEventListener("click", (ev) => { const x = ev.target.closest(".x"); if (!x) return; x.parentElement.remove(); if (!$("rows").children.length) $("rows").innerHTML = rowHTML("", ""); renumber(); showStats(); });
+$("addp").onclick = () => { $("rows").insertAdjacentHTML("beforeend", rowHTML("", "")); renumber(); showStats(); $("rows").lastElementChild.querySelector(".e").focus(); };
+$("start").onchange = () => { $("seedl").hidden = $("start").value !== "random"; };
+$("stop").onchange = () => { const c = $("stop").value === "conv"; $("roundsl").textContent = c ? "At most, per run" : "Rounds per run"; $("rounds").value = c ? 50 : 10; $("convnote").hidden = !c; $("toll").hidden = !c; };
+$("tol").oninput = () => { $("tolv").textContent = (+$("tol").value || 0.1) + "%"; };
+
+/* ---------------- models ---------------- */
+let C = null;   // compiled corpus
+function compile(pairs) {
+  const EV = ["NULL", ...[...new Set(pairs.flatMap((p) => p.e))].sort()], FV = [...new Set(pairs.flatMap((p) => p.f))].sort();
+  const EI = new Map(EV.map((w, i) => [w, i])), FI = new Map(FV.map((w, i) => [w, i]));
+  const P = pairs.map((p) => ({ e: [0, ...p.e.map((w) => EI.get(w))], f: p.f.map((w) => FI.get(w)), ew: ["NULL", ...p.e], fw: p.f }));
+  return { EV, FV, NE: EV.length, NF: FV.length, P, N: P.reduce((s, p) => s + p.f.length, 0) };
+}
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function startT(kind, seed) {
+  const { NE, NF, P } = C, t = new Float64Array(NF * NE);
+  if (kind === "uniform") { t.fill(1 / NF); return t; }
+  const r = rng(seed * 2654435761), co = new Set();
+  for (const p of P) for (const f of p.f) for (const e of p.e) co.add(f * NE + e);
+  for (const k of co) t[k] = 0.05 + r();
+  for (let e = 0; e < NE; e++) { let z = 0; for (let f = 0; f < NF; f++) z += t[f * NE + e]; if (z) for (let f = 0; f < NF; f++) t[f * NE + e] /= z; else for (let f = 0; f < NF; f++) t[f * NE + e] = 1 / NF; }
+  return t;
+}
+const m3start = (t) => ({ model: 3, t: t.slice(), n: null, d: new Map(), p1: 0.5 });   // n, d, p1 uniform
+const nget = (Q, phi, e) => Q.n ? Q.n[phi * C.NE + e] : 1 / (MAXF + 1);
+const dget = (Q, j, i, l, m) => { const v = Q.d.get(`${j},${i},${l},${m}`); return v === undefined ? 1 / m : v; };
+const fact = [1, 1, 2, 6, 24, 120, 720, 5040];
+function comb(n, k) { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; }
+function score3(Q, p, a) {
+  const l = p.e.length - 1, m = p.f.length, phi = new Array(l + 1).fill(0);
+  for (const i of a) phi[i]++;
+  const p0n = m - 2 * phi[0];
+  if (p0n < 0) return 0;
+  for (let i = 1; i <= l; i++) if (phi[i] > MAXF) return 0;
+  let s = comb(m - phi[0], phi[0]) * (1 - Q.p1) ** p0n * Q.p1 ** phi[0];
+  for (let i = 1; i <= l; i++) { s *= fact[phi[i]] * nget(Q, phi[i], p.e[i]); if (!s) return 0; }
+  for (let j = 0; j < m; j++) { const i = a[j]; s *= Q.t[p.f[j] * C.NE + p.e[i]]; if (i) s *= dget(Q, j + 1, i, l, m); if (!s) return 0; }
+  return s;
+}
+function* allAl(l, m) { const a = new Array(m).fill(0); const total = (l + 1) ** m; for (let x = 0; x < total; x++) { let y = x; for (let j = m - 1; j >= 0; j--) { a[j] = y % (l + 1); y = Math.floor(y / (l + 1)); } yield a; } }
+function newCounts() { return { tc: new Float64Array(C.NF * C.NE), nc: new Float64Array((MAXF + 1) * C.NE), dc: new Map(), pc: [0, 0] }; }
+function addCounts(c, p, a, w) {
+  const l = p.e.length - 1, m = p.f.length, phi = new Array(l + 1).fill(0);
+  for (let j = 0; j < m; j++) { const i = a[j]; phi[i]++; c.tc[p.f[j] * C.NE + p.e[i]] += w; if (i) { const k = `${j + 1},${i},${l},${m}`; c.dc.set(k, (c.dc.get(k) || 0) + w); } }
+  for (let i = 1; i <= l; i++) c.nc[phi[i] * C.NE + p.e[i]] += w;
+  c.pc[0] += w * (m - 2 * phi[0]); c.pc[1] += w * phi[0];
+}
+function mstep(c, old) {
+  const { NE, NF } = C, t = new Float64Array(NF * NE), n = new Float64Array((MAXF + 1) * NE), d = new Map();
+  for (let e = 0; e < NE; e++) {
+    let z = 0; for (let f = 0; f < NF; f++) z += c.tc[f * NE + e];
+    for (let f = 0; f < NF; f++) t[f * NE + e] = z ? c.tc[f * NE + e] / z : old.t[f * NE + e];
+    let zn = 0; for (let p = 0; p <= MAXF; p++) zn += c.nc[p * NE + e];
+    for (let p = 0; p <= MAXF; p++) n[p * NE + e] = zn ? c.nc[p * NE + e] / zn : 0;
+  }
+  const dz = new Map();
+  for (const [k, v] of c.dc) { const r = k.slice(k.indexOf(",") + 1); dz.set(r, (dz.get(r) || 0) + v); }
+  for (const [k, v] of c.dc) d.set(k, v / dz.get(k.slice(k.indexOf(",") + 1)));
+  const s = c.pc[0] + c.pc[1];
+  return { model: 3, t, n, d, p1: s ? c.pc[1] / s : 0.5 };
+}
+function m1round(Q) {   // Model 1 EM, word by word (no alignment list)
+  const { NE, NF } = C, tc = new Float64Array(NF * NE), how = [];
+  let ops = 0;
+  for (const p of C.P) {
+    const rows = [];
+    for (const f of p.f) {
+      let z = 0; for (const e of p.e) z += Q.t[f * NE + e];
+      ops += p.e.length;
+      const row = p.e.map((e) => (z ? Q.t[f * NE + e] / z : 0));
+      p.e.forEach((e, i) => { tc[f * NE + e] += row[i]; });
+      rows.push(row);
+    }
+    how.push({ kind: "m1", rows });
+  }
+  const t = new Float64Array(NF * NE);
+  for (let e = 0; e < NE; e++) { let z = 0; for (let f = 0; f < NF; f++) z += tc[f * NE + e]; for (let f = 0; f < NF; f++) t[f * NE + e] = z ? tc[f * NE + e] / z : Q.t[f * NE + e]; }
+  return { Q: { model: 1, t }, scored: ops, how };
+}
+const TOPN = 12;
+function keepTop(list) { list.sort((x, y) => y[1] - x[1]); return list.slice(0, TOPN); }
+function aRound(Q) {   // A: every alignment of every pair
+  const c = newCounts(), how = []; let scored = 0;
+  for (const p of C.P) {
+    const l = p.e.length - 1, m = p.f.length, als = [], sc = [];
+    for (const a of allAl(l, m)) { als.push(a.slice()); sc.push(score3(Q, p, a)); }
+    scored += als.length;
+    const Z = sc.reduce((s, v) => s + v, 0), top = [];
+    if (Z) als.forEach((a, k) => { if (sc[k]) { addCounts(c, p, a, sc[k] / Z); top.push([a, sc[k] / Z]); } });
+    how.push({ kind: "m3", scored: als.length, counted: top.length, top: keepTop(top), peaks: [] });
+  }
+  return { Q: mstep(c, Q), scored, how };
+}
+function* neighbors(a, l, peg) {
+  const m = a.length;
+  for (let j = 0; j < m; j++) { if (j === peg) continue; for (let i = 0; i <= l; i++) if (i !== a[j]) { const b = a.slice(); b[j] = i; yield b; } }
+  for (let j = 0; j < m; j++) for (let k = j + 1; k < m; k++) if (a[j] !== a[k] && j !== peg && k !== peg) { const b = a.slice(); [b[j], b[k]] = [b[k], b[j]]; yield b; }
+}
+function bRound(Q, pegging) {   // B: hill climbing, counts over the neighborhood of the peak(s)
+  const c = newCounts(), how = []; let scored = 0;
+  for (const p of C.P) {
+    const l = p.e.length - 1, m = p.f.length, cache = new Map();
+    const S = (a) => { const k = a.join(","); if (!cache.has(k)) cache.set(k, score3(Q, p, a)); return cache.get(k); };
+    const climb = (a, peg) => { let cur = S(a); for (;;) { let best = null, bs = cur; for (const b of neighbors(a, l, peg)) { const v = S(b); if (v > bs) { bs = v; best = b; } } if (!best) return a; a = best; cur = bs; } };
+    const start = p.f.map((f) => { let bi = 0, bv = -1; p.e.forEach((e, i) => { const v = Q.t[f * C.NE + e]; if (v > bv) { bv = v; bi = i; } }); return bi; });   // Model 1's best alignment under the current t
+    const peaks = new Map(); const pk = climb(start); peaks.set(pk.join(","), pk);
+    if (pegging) for (let j = 0; j < m; j++) for (let i = 0; i <= l; i++) { const s = start.slice(); s[j] = i; const x = climb(s, j); peaks.set(x.join(","), x); }
+    const sub = new Map();
+    for (const x of peaks.values()) { sub.set(x.join(","), x); for (const b of neighbors(x, l)) sub.set(b.join(","), b); }
+    for (const x of sub.values()) S(x);
+    scored += cache.size;
+    let Z = 0; for (const k of sub.keys()) Z += cache.get(k);
+    const top = [];
+    if (Z) for (const [k, x] of sub) { const w = cache.get(k) / Z; if (w) { addCounts(c, p, x, w); top.push([x, w]); } }
+    how.push({ kind: "m3", scored: cache.size, counted: sub.size, top: keepTop(top), peaks: [...peaks.keys()], start: start.join(",") });
+  }
+  return { Q: mstep(c, Q), scored, how };
+}
+function evaluate(Q) {   // exact log2 P(f|e) of the corpus (sum over all alignments), and perplexity
+  let lp = 0, zero = 0;
+  for (const p of C.P) {
+    const l = p.e.length - 1, m = p.f.length; let s;
+    if (Q.model === 1) { s = 1; for (const f of p.f) { let z = 0; for (const e of p.e) z += Q.t[f * C.NE + e]; s *= z / (l + 1); } }
+    else { s = 0; for (const a of allAl(l, m)) s += score3(Q, p, a); }
+    if (s > 0) lp += Math.log2(s); else zero++;
+  }
+  return { lp, zero, pp: zero ? Infinity : 2 ** (-lp / C.N) };
+}
+
+/* ---------------- training ---------------- */
+let R = null;   // R[k] = [{round, phase, Q, pp, lp, scored, how}]
+const tick = () => new Promise((r) => setTimeout(r, 0));
+async function train() {
+  const { pairs } = parse(corpusText());
+  C = compile(pairs);
+  const conv = $("stop").value === "conv", TOL = Math.max(1e-6, (+$("tol").value || 0.1) / 100);
+  const T = Math.max(1, Math.min(50, +$("rounds").value || 10)), K = Math.max(1, Math.min(T - 1, +$("m1r").value || 5));
+  const done = (L, first) => {   // converged? (relative perplexity gain below TOL, after at least 2 rounds in this phase)
+    if (!conv || L.length - 1 - first < 2) return false;
+    const a = L[L.length - 2].pp, b = L[L.length - 1].pp;
+    return isFinite(a) && isFinite(b) && (a - b) / a < TOL;
+  };
+  const t0 = startT($("start").value, +$("seed").value || 1);
+  R = {}; $("run").disabled = true;
+  const push = (k, rec) => { R[k].push({ ...rec, ...evaluate(rec.Q) }); };
+  for (const [k] of RUNS) {
+    R[k] = [];
+    let Q = k === "A" ? m3start(t0) : { model: 1, t: t0.slice() };
+    push(k, { round: 0, phase: k === "A" ? "Model 3" : "Model 1", Q, scored: 0, how: null });
+    for (let r = 1; r <= T; r++) {
+      $("prog").textContent = `${k} · round ${r}${conv ? "" : ` of ${T}`}`; await tick();
+      let out;
+      if (k === "M1" || ((k === "B1" || k === "B2") && r <= K)) out = m1round(Q);
+      else if (k === "A") out = aRound(Q);
+      else { if (Q.model === 1) Q = m3start(Q.t); out = bRound(Q, k === "B2"); }
+      Q = out.Q;
+      push(k, { round: r, phase: Q.model === 1 ? "Model 1" : "Model 3", Q, scored: out.scored, how: out.how });
+      if (done(R[k], k === "B1" || k === "B2" ? K : 0)) break;
+    }
+  }
+  $("prog").textContent = ""; $("run").disabled = false; $("out").hidden = false;
+  view.run = view.run || "A"; view.r = Math.min(view.r || 1, R[view.run].length - 1); view.pair = Math.min(view.pair || 0, C.P.length - 1);
+  drawCompare(); drawTabs(); show();
+}
+$("run").onclick = () => train().catch((e) => { $("prog").textContent = "Error: " + e.message; $("run").disabled = false; });
+
+/* ---------------- compare ---------------- */
+const pf = (x) => (x === Infinity ? "∞" : x.toFixed(3));
+function drawCompare() {
+  const rows = RUNS.map(([k, c]) => {
+    const L = R[k], last = L[L.length - 1], tot = L.reduce((s, x) => s + x.scored, 0);
+    const m3 = L.filter((x) => x.round && x.phase === "Model 3");
+    const per = m3.length ? m3.reduce((s, x) => s + x.scored, 0) / m3.length : null;
+    return `<tr><td style="color:var(${c});font-weight:600">${k}</td><td class="n">${k === "B1" || k === "B2" ? `${L.length - 1 - m3.length} + ${m3.length}` : L.length - 1}</td><td class="n">${pf(L[0].pp)}</td><td class="n">${pf(last.pp)}</td><td class="n">${per === null ? "–" : fmt(per)}</td><td class="n">${fmt(tot)}</td></tr>`;
+  });
+  $("cmp").innerHTML = `<thead><tr><th></th><th class="n">rounds</th><th class="n">perplexity at start</th><th class="n">perplexity at end</th><th class="n">alignments scored per Model 3 round</th><th class="n">scored in total</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  const W = 900, H = 260, L = 52, B = 30, T0 = 12, Rt = 14, n = Math.max(...RUNS.map(([k]) => R[k].length - 1));
+  const all = RUNS.flatMap(([k]) => R[k].map((x) => x.pp)).filter(isFinite);
+  const lo = Math.log(Math.min(...all)), hi = Math.log(Math.max(...all)) + 1e-9;
+  const X = (r) => L + (W - L - Rt) * r / Math.max(1, n), Y = (v) => T0 + (H - T0 - B) * (1 - (Math.log(v) - lo) / (hi - lo));
+  let s = "";
+  for (let k = 0; k <= 4; k++) { const v = Math.exp(lo + (hi - lo) * k / 4); s += `<line x1="${L}" x2="${W - Rt}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e2e6"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(v < 10 ? 2 : 1)}</text>`; }
+  for (let r = 0; r <= n; r += Math.max(1, Math.ceil(n / 10))) s += `<text x="${X(r)}" y="${H - 10}" text-anchor="middle">${r}</text>`;
+  for (const [k, c] of [RUNS[0], RUNS[1], RUNS[3], RUNS[2]]) {   // B1 drawn last, on top
+    const pts = R[k].filter((x) => isFinite(x.pp));
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dash = b.phase === "Model 1" ? ' stroke-dasharray="5 4"' : "";
+      s += `<line x1="${X(a.round)}" y1="${Y(a.pp)}" x2="${X(b.round)}" y2="${Y(b.pp)}" stroke="var(${c})" stroke-width="2"${dash}/>`;
+    }
+    for (const x of pts) s += `<circle cx="${X(x.round)}" cy="${Y(x.pp)}" r="2.6" fill="var(${c})"/>`;
+  }
+  $("ppfig").innerHTML = s;
+  $("pplegend").innerHTML = RUNS.map(([k, c]) => `<span><i style="background:var(${c})"></i>${k}</span>`).join("") + `<span>perplexity per round (log scale); dashed = Model 1 rounds</span>`;
+}
+
+/* ---------------- step through ---------------- */
+const view = { run: "A", r: 1, pair: 0 };
+function drawTabs() {
+  $("mtabs").innerHTML = RUNS.map(([k, c]) => `<button data-k="${k}" style="--c:var(${c})" class="${k === view.run ? "on" : ""}">${k}</button>`).join("");
+}
+$("mtabs").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; view.run = b.dataset.k; drawTabs(); show(); };
+$("rd").oninput = () => { view.r = +$("rd").value; show(); };
+$("prev").onclick = () => { view.r = Math.max(0, view.r - 1); show(); };
+$("next").onclick = () => { view.r = Math.min(R[view.run].length - 1, view.r + 1); show(); };
+document.addEventListener("keydown", (ev) => { if (!R || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (ev.key === "ArrowRight") $("next").click(); if (ev.key === "ArrowLeft") $("prev").click(); });
+
+const alText = (p, key) => key.split(",").map(Number).map((i, j) => `<span class="fr">${esc(p.fw[j])}</span>→<span class="en">${esc(p.ew[i])}</span>`).join("  ");
+function show() {
+  const L = R[view.run], c = RUNS.find(([k]) => k === view.run)[1], rec = L[view.r];
+  $("rd").max = L.length - 1; $("rd").value = view.r;
+  $("rdl").textContent = `round ${view.r} / ${L.length - 1} · ${rec.phase}`;
+  $("prev").disabled = view.r === 0; $("next").disabled = view.r === L.length - 1;
+  $("nums").innerHTML = `<div><span>perplexity</span><b>${pf(rec.pp)}</b></div><div><span>log₂ P(corpus)</span><b>${rec.zero ? "−∞" : rec.lp.toFixed(2)}</b></div><div><span>${rec.phase === "Model 1" ? "word pairs" : "alignments"} scored this round</span><b>${fmt(rec.scored)}</b></div>`;
+  // how: one box per sentence pair
+  if (!rec.how) {
+    $("howp").textContent = "Round 0 is the starting point: nothing is computed yet.";
+    $("how").innerHTML = "";
+  } else {
+    const m1 = rec.how[0].kind === "m1";
+    $("howp").textContent = m1 ? `With round ${view.r - 1}'s t, each French word splits one count over the English words of its sentence: t(f | e) divided by the sum over the sentence.`
+      : `With round ${view.r - 1}'s parameters, each pair scores ${view.run === "A" ? "every alignment" : "alignments while hill climbing, then counts only the peak and its neighbors"}. Each counted alignment adds its share P(a | e, f) to the counts. Top 6 per pair.`;
+    $("how").innerHTML = rec.how.map((h, n) => {
+      const p = C.P[n], hd = `<div class="hd"><span class="en">${esc(p.ew.slice(1).join(" "))}</span> | <span class="fr">${esc(p.fw.join(" "))}</span></div>`;
+      if (h.kind === "m1") return `<div class="box">${hd}<div class="scroll"><table><thead><tr><th></th>${p.ew.map((w) => `<th class="n en">${esc(w)}</th>`).join("")}</tr></thead><tbody>${h.rows.map((row, j) => `<tr><td class="fr">${esc(p.fw[j])}</td>${row.map((v) => `<td class="n" style="background:rgba(24,24,27,${(v * 0.22).toFixed(3)})">${v.toFixed(3)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+      const peaks = new Set(h.peaks), top = h.top.slice(0, 6);
+      const sub = view.run === "A" ? `scored ${fmt(h.scored)}, counted ${fmt(h.counted)}` : `scored ${fmt(h.scored)} · counted ${fmt(h.counted)} · ${h.peaks.length} peak${h.peaks.length > 1 ? "s" : ""}`;
+      return `<div class="box">${hd}<div class="sub">${sub}</div><div class="al" style="--c:var(${c})">${top.map(([a, w]) => { const k = a.join(","); return `<div>${alText(p, k)}${peaks.has(k) ? '<span class="pk">peak</span>' : ""}</div><div class="bar" style="width:${(w / top[0][1] * 100).toFixed(1)}%"></div><div class="w">${w.toFixed(4)}</div>`; }).join("")}</div></div>`;
+    }).join("");
+  }
+  // t table
+  const Q = rec.Q, { EV, FV, NE } = C;
+  if (FV.length <= 14) {
+    $("ttab").innerHTML = `<table><thead><tr><th></th>${FV.map((f) => `<th class="n fr">${esc(f)}</th>`).join("")}</tr></thead><tbody>${EV.map((e, ei) => `<tr><td class="en">${esc(e)}</td>${FV.map((f, fi) => { const v = Q.t[fi * NE + ei]; return `<td class="cell" style="background:rgba(24,24,27,${(v * 0.25).toFixed(3)})">${v < 0.0005 ? "·" : v.toFixed(3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+  } else {
+    $("ttab").innerHTML = `<table><thead><tr><th>e</th><th>its most likely French words</th></tr></thead><tbody>${EV.map((e, ei) => { const top = FV.map((f, fi) => [f, Q.t[fi * NE + ei]]).sort((x, y) => y[1] - x[1]).slice(0, 4); return `<tr><td class="en">${esc(e)}</td><td>${top.map(([f, v]) => `<span class="fr">${esc(f)}</span> <span class="chip">${v.toFixed(2)}</span>`).join("&nbsp;&nbsp; ")}</td></tr>`; }).join("")}</tbody></table>`;
+  }
+  // Model 3's other parameters
+  if (Q.model === 3) {
+    $("m3p").innerHTML = `<h3>n(φ | e) · fertility</h3><div class="scroll"><table><thead><tr><th></th>${[0, 1, 2, 3].map((x) => `<th class="n">φ=${x}</th>`).join("")}</tr></thead><tbody>${EV.slice(1).map((e, k) => `<tr><td class="en">${esc(e)}</td>${[0, 1, 2, 3].map((x) => { const v = nget(Q, x, k + 1); return `<td class="cell" style="background:rgba(24,24,27,${(v * 0.25).toFixed(3)})">${v.toFixed(3)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+      <h3>d(j | i, l, m) · distortion, for each sentence length in the corpus</h3><div class="dgrid">${[...new Set(C.P.map((q) => `${q.e.length - 1},${q.f.length}`))].sort().map((lm) => { const [l, m] = lm.split(",").map(Number); return `<div class="scroll"><div class="sub" style="margin-top:8px">l=${l}, m=${m}</div><table><thead><tr><th>i \\ j</th>${Array.from({ length: m }, (_, j) => `<th class="n">${j + 1}</th>`).join("")}</tr></thead><tbody>${Array.from({ length: l }, (_, i) => `<tr><td>${i + 1}</td>${Array.from({ length: m }, (_, j) => { const v = dget(Q, j + 1, i + 1, l, m); return `<td class="cell" style="background:rgba(24,24,27,${(v * 0.25).toFixed(3)})">${v.toFixed(2)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; }).join("")}</div>
+      <h3>p₁ · chance of an extra word from NULL</h3><p style="font:500 18px var(--mono)">${Q.p1.toFixed(4)}</p>`;
+  } else $("m3p").innerHTML = "";
+}
+
+setRows(PRESETS["House and car (20 pairs)"]);
+</script>
+</body>
+</html>
