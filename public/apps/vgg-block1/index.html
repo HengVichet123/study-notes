@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VGG-16 block 1</title>
+<style>
+/* VOICE  one teaching slide, calm Apple look, light only
+   IDEA   the VGG diagram's block-1 column brought to life with the real network's numbers
+   PICTURE pipeline row (input → conv1-1 → ReLU → conv1-2 → Pool1) + a detail strip showing the current operation
+   COLOUR #F2F2F7 ground, white slide, ink #1c1c1e, systemIndigo for conv, systemPink for pooling (as in the diagram)
+   TYPE   system font stack
+   LAYOUT header with controls; 16:9 slide; phone keeps the slide, scaled */
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--mute:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--conv:#5856d6;--pool:#ff2d55;--blue:#007aff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Hiragino Sans",system-ui,sans-serif}
+header{max-width:1240px;margin:0 auto;padding:18px max(16px,3vw) 10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header .back{color:var(--blue);text-decoration:none;font-size:15px}
+header h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.02em;flex:1 1 auto}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl button{font:inherit;font-size:15px;border:0;border-radius:10px;background:var(--card);color:var(--ink);min-width:44px;min-height:40px;padding:0 12px;cursor:pointer}
+.ctl button:hover{background:#e5e5ea}
+.ctl button:focus-visible{outline:3px solid rgba(0,122,255,.45);outline-offset:2px}
+.dots{display:flex;gap:6px;margin:0 4px}
+.dots button{min-width:0;width:10px;height:10px;min-height:0;padding:0;border-radius:50%;background:#c7c7cc}
+.dots button[aria-current=true]{background:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw) 32px}
+.slide{position:relative;width:100%;aspect-ratio:16/9;background:var(--card);border-radius:16px;overflow:hidden;container-type:inline-size}
+.cap{position:absolute;left:3cqw;top:2.6cqw;font-size:2.1cqw;font-weight:650;letter-spacing:-.01em;transition:opacity .4s}
+/* pipeline columns */
+.col{position:absolute;top:9cqw;width:15cqw;height:24cqw;transition:opacity .6s,transform .6s}
+.col .name{position:absolute;left:0;right:0;top:-2.4cqw;text-align:center;font-size:1.45cqw;font-weight:600}
+.col .size{position:absolute;left:0;right:0;top:20.6cqw;text-align:center;font-size:1.3cqw;color:var(--mute);font-variant-numeric:tabular-nums}
+.c0{left:2cqw}.c1{left:21.5cqw}.c2{left:41cqw}.c3{left:60.5cqw}.c4{left:80cqw}
+.stack{position:absolute;inset:0 0 4cqw 0;perspective:60cqw}
+.sl{position:absolute;width:12cqw;height:12cqw;left:1.5cqw;top:3.5cqw;background:#fff center/cover no-repeat;border:.12cqw solid #d1d1d6;border-radius:.4cqw;transform:rotateY(-32deg) translateX(calc(var(--i)*1.3cqw)) translateY(calc(var(--i)*-.55cqw));transform-origin:left center;transition:opacity .5s,transform .7s;image-rendering:auto;box-shadow:0 .3cqw .8cqw rgba(0,0,0,.06)}
+.c4 .sl{width:7.5cqw;height:7.5cqw;left:3.8cqw;top:6cqw}
+.hide{opacity:0!important}
+.dim{opacity:.18}
+/* flows between columns */
+.beam{position:absolute;top:15cqw;height:5cqw;width:5.5cqw;background:linear-gradient(90deg,rgba(88,86,214,.0),rgba(88,86,214,.16),rgba(88,86,214,.0));border-radius:3cqw;transition:opacity .6s}
+.b1{left:16.4cqw}.b2{left:35.9cqw}.b3{left:55.4cqw}.b4{left:74.9cqw;background:linear-gradient(90deg,rgba(255,45,85,0),rgba(255,45,85,.16),rgba(255,45,85,0))}
+/* sliding filter on the input */
+.filter{position:absolute;width:2.2cqw;height:2.2cqw;left:3.2cqw;top:12.4cqw;background:url(assets/filter_0.png) center/cover;border:.15cqw solid var(--conv);border-radius:.25cqw;opacity:0}
+.s1 .filter{opacity:1;animation:scan 3.2s linear forwards}
+@keyframes scan{
+ 0%{transform:translate(0,0)}18%{transform:translate(8.2cqw,0)}19%{transform:translate(0,2.6cqw)}37%{transform:translate(8.2cqw,2.6cqw)}38%{transform:translate(0,5.2cqw)}56%{transform:translate(8.2cqw,5.2cqw)}57%{transform:translate(0,7.8cqw)}75%{transform:translate(8.2cqw,7.8cqw)}76%{transform:translate(0,10.2cqw)}100%{transform:translate(8.2cqw,10.2cqw);opacity:0}}
+.s1 .c1 .first{animation:wipe 3.2s linear forwards}
+@keyframes wipe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+/* detail strip */
+.detail{position:absolute;left:3cqw;right:3cqw;bottom:2.4cqw;height:16cqw;border-top:.12cqw solid var(--sep)}
+.d{position:absolute;inset:1.6cqw 0 0 0;display:flex;align-items:center;justify-content:center;gap:3cqw;opacity:0;transform:translateY(.8cqw);transition:opacity .5s,transform .5s;pointer-events:none}
+.d.on{opacity:1;transform:none}
+.eq{font-size:1.9cqw;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eq i{font-family:"Times New Roman",serif}
+.ftile{width:9cqw;height:9cqw;border-radius:.5cqw;background:center/cover;image-rendering:pixelated;border:.15cqw solid #d1d1d6}
+.frow{display:flex;gap:1cqw;align-items:center}
+.frow .ftile{width:5cqw;height:5cqw}
+.relu{width:18cqw;height:10cqw}
+.grid{display:grid;gap:.35cqw;font-variant-numeric:tabular-nums}
+.grid span{width:3.6cqw;height:3.6cqw;display:grid;place-items:center;border-radius:.35cqw;font-size:1.35cqw;font-weight:600;background:#f2f2f7;transition:transform .5s,opacity .5s,background .5s,color .5s}
+.g4{grid-template-columns:repeat(2,auto);gap:.9cqw}
+.blk{display:grid;grid-template-columns:repeat(2,3.6cqw);gap:.35cqw;padding:.35cqw;border-radius:.6cqw;background:#f7f7fa}
+.blk:nth-child(1),.blk:nth-child(4){background:#ececf1}
+.g2{grid-template-columns:repeat(2,3.6cqw)}
+.g2 span{background:rgba(255,45,85,.14);color:#c4002c}
+.pool.go .blk span{opacity:.25}
+.pool.go .blk span.mx{opacity:1;transform:scale(1.15);background:rgba(255,45,85,.16);color:#c4002c}
+.arrow{font-size:2.6cqw;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.s1 .filter,.s1 .c1 .first{animation:none}.sl,.d,.grid span{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<a class="back" href="../../">← Study Notes</a>
+<h1>VGG-16 · Block 1</h1>
+<div class="ctl" aria-label="Slide controls">
+<button id="prev" aria-label="Previous step">‹</button>
+<div class="dots" id="dots"></div>
+<button id="next" aria-label="Next step">›</button>
+<button id="play" aria-label="Pause">❚❚</button>
+</div>
+</header>
+<main>
+<div class="slide s0" id="slide" role="img" aria-label="Animation of VGG-16 block 1 on a dog photo: input, conv1-1, ReLU, conv1-2, Pool1">
+<div class="cap" id="cap">Input</div>
+
+<div class="col c0"><div class="name">Input</div>
+<div class="stack" id="st0"></div>
+<div class="size">224×224×3</div></div>
+<div class="filter" id="filter"></div>
+
+<div class="beam b1"></div>
+<div class="col c1"><div class="name">conv1-1</div>
+<div class="stack" id="st1"></div>
+<div class="size">224×224×64</div></div>
+
+<div class="beam b2"></div>
+<div class="col c2"><div class="name">ReLU</div>
+<div class="stack" id="st2"></div>
+<div class="size">224×224×64</div></div>
+
+<div class="beam b3"></div>
+<div class="col c3"><div class="name">conv1-2</div>
+<div class="stack" id="st3"></div>
+<div class="size">224×224×64</div></div>
+
+<div class="beam b4"></div>
+<div class="col c4"><div class="name">Pool1</div>
+<div class="stack" id="st4"></div>
+<div class="size">112×112×64</div></div>
+
+<div class="detail">
+<div class="d" data-d="0">
+<div class="ftile" style="background-image:url(assets/input.png);image-rendering:auto"></div>
+<span class="arrow">=</span>
+<div class="frow"><div class="ftile" style="background-image:url(assets/plane_r.png);image-rendering:auto"></div><div class="ftile" style="background-image:url(assets/plane_g.png);image-rendering:auto"></div><div class="ftile" style="background-image:url(assets/plane_b.png);image-rendering:auto"></div></div>
+<span class="eq">224 × 224 × 3</span>
+</div>
+<div class="d" data-d="1">
+<div class="frow" id="filters"></div>
+<span class="eq"><i>w</i> : 3 × 3 × 3 &nbsp;× 64</span>
+<span class="eq"><i>y</i> = Σ <i>w</i> · <i>x</i> + <i>b</i></span>
+</div>
+<div class="d" data-d="2">
+<div class="ftile" style="background-image:url(assets/c11_0_signed.png);image-rendering:auto"></div>
+<svg class="relu" viewBox="0 0 180 100" aria-hidden="true"><line x1="10" y1="70" x2="170" y2="70" stroke="#c7c7cc" stroke-width="2"/><line x1="90" y1="8" x2="90" y2="92" stroke="#c7c7cc" stroke-width="2"/><polyline points="10,70 90,70 160,12" fill="none" stroke="#5856d6" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="ftile" style="background-image:url(assets/c11_0.png);image-rendering:auto"></div>
+<span class="eq">max(0, <i>y</i>)</span>
+</div>
+<div class="d" data-d="3">
+<div class="frow" id="maps1"></div>
+<span class="arrow">→</span>
+<div class="frow" id="maps2"></div>
+<span class="eq"><i>w</i> : 3 × 3 × 64 &nbsp;× 64</span>
+</div>
+<div class="d pool" data-d="4" id="pool">
+<div class="grid g4" id="g4"></div>
+<span class="arrow">→</span>
+<div class="grid g2" id="g2"></div>
+<span class="eq">max 2 × 2</span>
+</div>
+</div>
+</div>
+</main>
+
+<script>
+{
+const N=5,STEPS=['Input','conv1-1','ReLU','conv1-2','Pool1'],DUR=[2600,4200,3000,3400,4600];
+const $=s=>document.querySelector(s),slide=$('#slide');
+const card=(src,i,cls='')=>`<div class="sl ${cls}" style="--i:${i};background-image:url(assets/${src})"></div>`;
+const deck=(pre,last)=>[5,4,3,2,1].map(k=>card(`${pre}_${k}.png`,k,'deck')).join('')+card(last,0,'first');
+$('#st0').innerHTML=card('plane_b.png',2)+card('plane_g.png',1)+card('input.png',0);
+$('#st1').innerHTML=deck('c11','c11_0_signed.png');
+$('#st2').innerHTML=deck('c11','c11_0.png');
+$('#st3').innerHTML=deck('c12','c12_0.png');
+$('#st4').innerHTML=deck('p1','p1_0.png');
+$('#filters').innerHTML=[0,1,2,3,4,5].map(k=>`<div class="ftile" style="background-image:url(assets/filter_${k}.png)"></div>`).join('')+'<span class="eq">…</span>';
+$('#maps1').innerHTML=[0,1,2].map(k=>`<div class="ftile" style="background-image:url(assets/c11_${k}.png);image-rendering:auto"></div>`).join('');
+$('#maps2').innerHTML=[0,1,2].map(k=>`<div class="ftile" style="background-image:url(assets/c12_${k}.png);image-rendering:auto"></div>`).join('');
+$('#dots').innerHTML=STEPS.map((s,i)=>`<button data-k="${i}" aria-label="${s}"></button>`).join('');
+const h=/^#s([0-4])$/.exec(location.hash);
+let step=h?+h[1]:0,playing=!h&&!matchMedia('(prefers-reduced-motion: reduce)').matches,timer=null;
+fetch('assets/block1.json').then(r=>r.json()).then(j=>{
+ const p=j.patch.flat(),q=j.pooled.flat(),fmt=v=>(Math.round(v*10)/10).toFixed(1);
+ const fmtc=(r,c)=>fmt(j.patch[r][c]);
+ let html='';for(let br=0;br<2;br++)for(let bc=0;bc<2;bc++){let best=null,bv=-1e9;const cells=[];for(let r=br*2;r<br*2+2;r++)for(let c=bc*2;c<bc*2+2;c++){cells.push([r,c]);if(j.patch[r][c]>bv){bv=j.patch[r][c];best=r*4+c}}
+  html+='<div class="blk">'+cells.map(([r,c])=>`<span class="${r*4+c===best?'mx':''}">${fmtc(r,c)}</span>`).join('')+'</div>'}
+ $('#g4').innerHTML=html;
+ $('#g2').innerHTML=q.map(v=>`<span>${fmt(v)}</span>`).join('');
+}).catch(()=>{});
+function show(k){
+ step=(k+N)%N;
+ slide.className='slide s'+step;
+ void slide.offsetWidth; // restart the CSS scan animation
+ slide.classList.add('s'+step);
+ $('#cap').textContent=STEPS[step];
+ document.querySelectorAll('.col').forEach((c,i)=>{c.classList.toggle('hide',i>step);c.classList.toggle('dim',i<step-1)});
+ document.querySelectorAll('.beam').forEach((b,i)=>b.classList.toggle('hide',i+1>step));
+ document.querySelectorAll('.deck').forEach(d=>d.classList.toggle('hide',false));
+ if(step===1)document.querySelectorAll('#st1 .deck').forEach((d,i)=>{d.classList.add('hide');setTimeout(()=>d.classList.remove('hide'),3300+i*120)});
+ document.querySelectorAll('.d').forEach(d=>d.classList.toggle('on',+d.dataset.d===step));
+ const pool=$('#pool');pool.classList.remove('go');if(step===4)setTimeout(()=>step===4&&pool.classList.add('go'),1200);
+ document.querySelectorAll('#dots button').forEach((b,i)=>b.setAttribute('aria-current',i===step));
+ clearTimeout(timer);if(playing)timer=setTimeout(()=>show(step+1),DUR[step]+(step===N-1?1800:0));
+}
+function setPlay(p){playing=p;$('#play').textContent=p?'❚❚':'▶';$('#play').setAttribute('aria-label',p?'Pause':'Play');show(step)}
+$('#prev').onclick=()=>{playing&&setPlay(false);show(step-1)};
+$('#next').onclick=()=>{playing&&setPlay(false);show(step+1)};
+$('#play').onclick=()=>setPlay(!playing);
+$('#dots').onclick=e=>{const b=e.target.closest('button');if(b){playing&&setPlay(false);show(+b.dataset.k)}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('#next').click();else if(e.key==='ArrowLeft')$('#prev').click();else if(e.key===' '){e.preventDefault();$('#play').click()}});
+setPlay(playing);
+if(h&&step===4)setTimeout(()=>$('#pool').classList.add('go'),50);
+}
+</script>
+</body>
+</html>

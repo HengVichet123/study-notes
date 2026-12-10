@@ -48,6 +48,15 @@ export const items: Item[] = [
     href: appUrl('photos-to-sketches'),
     meta: 'Experiment 1 rerun',
   },
+  {
+    id: 'vgg-block1',
+    group: 'Honda seminar · paper reading',
+    kind: 'App',
+    title: 'VGG-16 block 1, animated',
+    summary: 'What one block does to a real photo: conv1-1, ReLU, conv1-2, Pool1, with the network’s own filters and maps.',
+    href: appUrl('vgg-block1'),
+    meta: 'Animated slide',
+  },
 ]
 
 export const groups: { group: string; items: Item[] }[] = []
