@@ -70,4 +70,5 @@ Before a PDF or video goes in, remove the student ID and anyone else's personal 
 `src/Room3D.tsx` (three.js via react-three-fiber, loaded only on `/`). The desk faces a window
 over a city; objects carry AR overlays that lead to the site (`SPOTS` at the top of the file).
 Light follows the visitor's clock. Debug URL params: `?hour=21` (time of day), `?spot=monitor`
-(show one overlay), `?look=-1..1` (turn the view). All class material is on `#/projects`.
+(show one overlay), `?view=left|desk|right` (start in a side view). The view only changes
+when the visitor clicks a side arrow (or presses the arrow keys); the pointer does not move it. All class material is on `#/projects`.

@@ -651,23 +651,31 @@ function Lights({ day }: { day: number }) {
   )
 }
 
-function Rig({ narrow }: { narrow: boolean }) {
-  const { camera, pointer } = useThree()
-  const home = useMemo(() => (narrow ? new THREE.Vector3(0.1, 1.5, 1.7) : new THREE.Vector3(0.35, 1.48, 0.75)), [narrow])
-  const look = useMemo(() => new THREE.Vector3(-0.05, 1.18, -2.3), [])
-  const tgt = useMemo(() => new THREE.Vector3(), [])
-  const aim = useMemo(() => look.clone(), [look])
-  const lookTgt = useMemo(() => new THREE.Vector3(), [])
-  // ?look=-1..1 fixes the view direction (screenshots, links to a corner of the room)
-  const fixed = useMemo(() => { const v = new URLSearchParams(window.location.search).get('look'); return v === null ? null : Number(v) }, [])
-  useFrame(({ clock }) => {
+/* Three fixed views. The camera only moves when the visitor picks another view. */
+type View = 'left' | 'desk' | 'right'
+const VIEWS: Record<View, { pos: [number, number, number]; posNarrow: [number, number, number]; look: [number, number, number]; name: string }> = {
+  left: { pos: [0.5, 1.5, 0.7], posNarrow: [0.8, 1.5, 1.2], look: [-3, 1.15, -0.7], name: 'Bookshelf and bed' },
+  desk: { pos: [0.12, 1.36, -0.45], posNarrow: [0.1, 1.42, 0.35], look: [0.05, 1.06, -2.3], name: 'Desk' },
+  right: { pos: [-0.3, 1.5, 0.6], posNarrow: [-0.6, 1.5, 1.2], look: [3, 1.2, -0.3], name: 'Front door' },
+}
+const ORDER: View[] = ['left', 'desk', 'right']
+
+function Rig({ narrow, view }: { narrow: boolean; view: View }) {
+  const { camera } = useThree()
+  const first = useRef(true)
+  const pos = useMemo(() => new THREE.Vector3(), [])
+  const look = useMemo(() => new THREE.Vector3(), [])
+  const aim = useMemo(() => new THREE.Vector3(...VIEWS.desk.look), [])
+  useFrame(({ clock }, dt) => {
+    const v = VIEWS[view]
     const t = clock.elapsedTime
-    // small parallax from the pointer, plus a slow breathing drift so the view is never frozen
-    const px = fixed ?? pointer.x
-    tgt.set(home.x + px * 0.45 + Math.sin(t * 0.13) * 0.05, home.y + pointer.y * 0.12 + Math.sin(t * 0.21) * 0.02, home.z)
-    const k = fixed === null ? 0.04 : 1
-    camera.position.lerp(tgt, k)
-    aim.lerp(lookTgt.set(look.x + px * 1.9, look.y + pointer.y * 0.5, look.z + Math.abs(px) * 1.2), k)
+    // a very slow drift (a few millimetres) so the room never looks like a still picture
+    pos.set(...(narrow ? v.posNarrow : v.pos)).add(look.set(Math.sin(t * 0.13) * 0.015, Math.sin(t * 0.21) * 0.008, 0))
+    look.set(...v.look)
+    const k = first.current ? 1 : 1 - Math.exp(-dt * 3.2)
+    first.current = false
+    camera.position.lerp(pos, k)
+    aim.lerp(look, k)
     camera.lookAt(aim)
   })
   return null
@@ -678,10 +686,10 @@ function Dust({ day }: { day: number }) {
   return <Sparkles count={40} scale={[1.6, 0.8, 0.9]} position={[0.1, 1.1, -1.75]} size={1.4} speed={0.2} opacity={0.45 * day} color="#fff6dc" noise={0.5} />
 }
 
-function Scene({ day, lamp, narrow }: { day: number; lamp: boolean; narrow: boolean }) {
+function Scene({ day, lamp, narrow, view }: { day: number; lamp: boolean; narrow: boolean; view: View }) {
   return (
     <>
-      <Rig narrow={narrow} />
+      <Rig narrow={narrow} view={view} />
       <Lights day={day} />
       <Sky day={day} />
       <City day={day} />
@@ -715,12 +723,25 @@ export default function Room3D() {
   const [lamp, setLamp] = useState(day < 0.6)
   const [narrow, setNarrow] = useState(() => window.innerWidth / window.innerHeight < 1)
   const touch = useMemo(() => window.matchMedia('(hover: none)').matches, [])
+  const [view, setView] = useState<View>(() => {
+    const v = new URLSearchParams(window.location.search).get('view')
+    return v === 'left' || v === 'right' ? v : 'desk'
+  })
+  const turn = (d: -1 | 1) => {
+    setActive(null)
+    setView((v) => ORDER[Math.min(2, Math.max(0, ORDER.indexOf(v) + d))])
+  }
+  const idx = ORDER.indexOf(view)
 
   useEffect(() => { document.title = 'Vichet HENG' }, [])
   useEffect(() => {
     const id = setInterval(() => setHour(hourNow()), 60_000)
     const onResize = () => setNarrow(window.innerWidth / window.innerHeight < 1)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPanel(null); setActive(null) } }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setPanel(null); setActive(null) }
+      if (e.key === 'ArrowLeft') turn(-1)
+      if (e.key === 'ArrowRight') turn(1)
+    }
     window.addEventListener('resize', onResize); window.addEventListener('keydown', onKey)
     return () => { clearInterval(id); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey) }
   }, [])
@@ -745,10 +766,24 @@ export default function Room3D() {
           aria-hidden="true"
         >
           <Suspense fallback={null}>
-            <Scene day={day} lamp={lamp} narrow={narrow} />
+            <Scene day={day} lamp={lamp} narrow={narrow} view={view} />
           </Suspense>
         </Canvas>
       </SpotCtx.Provider>
+
+      {/* Side arrows: show when the pointer comes near an edge (always on touch screens); click to turn. */}
+      {idx > 0 && (
+        <button type="button" className={'r3-turn r3-turn-l' + (touch ? ' show' : '')} onClick={() => turn(-1)} aria-label={`Turn to ${VIEWS[ORDER[idx - 1]].name}`}>
+          <span className="r3-chev" aria-hidden="true">‹</span>
+          <span className="r3-turn-name">{VIEWS[ORDER[idx - 1]].name}</span>
+        </button>
+      )}
+      {idx < 2 && (
+        <button type="button" className={'r3-turn r3-turn-r' + (touch ? ' show' : '')} onClick={() => turn(1)} aria-label={`Turn to ${VIEWS[ORDER[idx + 1]].name}`}>
+          <span className="r3-turn-name">{VIEWS[ORDER[idx + 1]].name}</span>
+          <span className="r3-chev" aria-hidden="true">›</span>
+        </button>
+      )}
 
       <header className="r3-hud">
         <h1>Vichet HENG</h1>

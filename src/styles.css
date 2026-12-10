@@ -441,7 +441,22 @@ text.fill-blue { fill: var(--blue); }
 .r3-links { position: fixed; left: max(20px, 3vw); bottom: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
 .r3-links a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .r3-links a:focus-visible { position: static; width: auto; height: auto; clip-path: none; padding: 8px 14px; border-radius: 999px; background: #fff; color: #0a5fd1; font-size: 15px; outline: 3px solid #0a84ff; }
-@media (prefers-reduced-motion: reduce) { .r3-card { animation: none; } }
+/* side arrows: an edge zone that reveals the button when the pointer is near */
+.r3-turn { position: fixed; top: 0; bottom: 0; width: min(18vw, 200px); border: 0; padding: 0 18px; display: flex; align-items: center; gap: 10px;
+  background: none; color: #fff; font: 500 15px Jost, system-ui, sans-serif; cursor: pointer; opacity: 0; transition: opacity 0.25s, background 0.25s; }
+.r3-turn-l { left: 0; justify-content: flex-start; }
+.r3-turn-r { right: 0; justify-content: flex-end; }
+.r3-turn:hover, .r3-turn:focus-visible, .r3-turn.show { opacity: 1; }
+.r3-turn-l:hover { background: linear-gradient(90deg, rgba(5, 20, 45, 0.35), transparent); }
+.r3-turn-r:hover { background: linear-gradient(270deg, rgba(5, 20, 45, 0.35), transparent); }
+.r3-chev { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 34px; line-height: 1; padding-bottom: 4px;
+  background: rgba(255, 255, 255, 0.85); color: #0a5fd1; box-shadow: 0 6px 20px rgba(0, 20, 50, 0.3); backdrop-filter: blur(10px); }
+.r3-turn-name { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.r3-turn:focus-visible { outline: none; }
+.r3-turn:focus-visible .r3-chev { outline: 3px solid #0a84ff; outline-offset: 3px; }
+.r3-turn.show { width: auto; top: 50%; bottom: auto; transform: translateY(-50%); padding: 0 10px; }
+.r3-turn.show .r3-turn-name { display: none; }
+@media (prefers-reduced-motion: reduce) { .r3-card { animation: none; } .r3-turn { transition: none; } }
 .ar-panel-scrim { position: fixed; inset: 0; background: rgba(10, 20, 35, 0.28); display: flex; justify-content: flex-end; align-items: center; padding: 16px; }
 .ar-panel { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 32px 30px 28px; border-radius: 22px;
   background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
