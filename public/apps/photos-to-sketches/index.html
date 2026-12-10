@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photos to sketches rerun</title>
+<meta name="claude:search" content="A rerun of a vision science experiment: an ImageNet VGG-16 classifies 42 objects shown as photos, line drawings and sketches. Pick a network layer to see how photo and drawing representations compare, browse every image with the network's guesses, and read charts of accuracy, representational similarity, decoding and fit to human judgments. Looks like a journal figure sheet in plum and pink.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab figure sheet for a seminar, exact and calm
+   IDEA the paper's own figure plates, rerun live, one layer at a time
+   PICTURE the 7-checkpoint layer strip driving the similarity curve, MDS map and matrices
+   COLOUR white, ink, the paper's plum (photo), mauve (drawing), pink (sketch); ultramarine for "you are here"
+   TYPE Spectral 600 titles + Inter text
+   LAYOUT finding + accuracy band, layer strip, two charts side by side, then the image browser; stack under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0d16);--ink:light-dark(#16121c,#ece8f2);--mute:light-dark(#6b6475,#a39cad);--rule:light-dark(#e6e1ea,#2b2636);--panel:light-dark(#faf8fb,#17141f);--ph:light-dark(#2a1f3d,#c9b8f0);--dr:light-dark(#9b5b93,#d48cc8);--sk:light-dark(#e0a3ad,#f3c4cb);--hi:light-dark(#1d2bd8,#8c96ff);--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:6px}
+p{margin:.5em 0;max-width:70ch}
+.lede{color:var(--mute);font-size:17px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.acc{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;align-items:center}
+.row b{font-weight:600}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px}
+.track{height:16px;background:var(--rule);border-radius:3px;overflow:hidden}
+.fill{height:100%}
+.bar span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:16px}
+.strip button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 8px;min-height:44px;text-align:left;cursor:pointer}
+.strip button:hover{border-color:var(--mute)}
+.strip button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.strip button[aria-pressed=true]{border-color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi)}
+.strip .n{font-weight:600;display:block}
+.strip .s{font-size:13px;color:var(--mute);display:block;font-variant-numeric:tabular-nums}
+.what{margin-top:14px;padding:14px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}
+.what b{color:var(--hi)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:18px}
+.card{border-top:2px solid var(--ink);padding-top:10px}
+.card h3{font-size:17px;margin:0 0 2px;font-weight:600}
+.card .note{font-size:14px;color:var(--mute);margin:0 0 6px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.mats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mats figure{margin:0}
+.mats canvas{width:100%;aspect-ratio:1;display:block;border:1px solid var(--rule);image-rendering:pixelated}
+.mats figcaption{font-size:14px;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;color:inherit;background:none;border:0;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.obj{border:1px solid var(--rule);border-radius:8px;padding:10px;background:var(--bg)}
+.obj h4{margin:0 0 6px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.obj h4 small{font-weight:400;color:var(--mute)}
+.ims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ims button{all:unset;cursor:pointer;display:block;border-radius:4px}
+.ims button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.ims img{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:#808080}
+.ims .lab{font-size:13px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.det{position:sticky;top:8px;z-index:2;margin-bottom:12px;padding:12px 14px;border:1px solid var(--hi);border-radius:8px;background:var(--bg);display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center}
+.det[hidden]{display:none}
+.det img{width:96px;height:96px;border-radius:4px;background:#808080}
+.det ol{margin:4px 0 0;padding-left:1.3em;font-size:14px;font-variant-numeric:tabular-nums}
+.det .x{font:inherit;font-size:14px;background:none;border:1px solid var(--rule);border-radius:6px;color:inherit;padding:8px 12px;cursor:pointer;margin-top:6px}
+.small{font-size:13px;color:var(--mute)}
+footer{border-top:1px solid var(--rule)}
+@media(max-width:900px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.mats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap top">
+<div>
+<h1>VGG-16 recognises photos but not drawings of the same objects</h1>
+<p class="lede">A small rerun of Experiment 1 in Singer et al. (2022, Journal of Vision): the ImageNet VGG-16 from torchvision, the authors' 126 stimuli, their WordNet scoring rule and their human data. No significance tests.</p>
+</div>
+<div class="acc" id="acc"><p class="small">Loading results…</p></div>
+</div>
+</header>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Pick a layer</h2>
+<p>The network handles an image in stages. The paper reads the output at 7 checkpoints, plus the raw pixels as a baseline. Each checkpoint turns one image into one long list of numbers; the size shows how many.</p>
+<div class="strip" id="strip"></div>
+<div class="what" id="what"></div>
+
+<div class="two">
+<div class="card">
+<h3 id="rsaT">Photos and drawings line up in the middle layers, then split</h3>
+<p class="note">Spearman correlation between the 42×42 dissimilarity matrices of two image types (paper Fig. 4A). 1 means the objects are arranged the same way.</p>
+<div class="fig"><svg id="rsa" role="img" aria-label="Similarity between image types across layers"></svg></div>
+</div>
+<div class="card">
+<h3>Where the 126 images sit at this layer</h3>
+<p class="note">Multidimensional scaling of all images together (paper Fig. 6). Close dots are images the layer treats as alike. Hover a dot for its name.</p>
+<div class="fig"><svg id="mds" role="img" aria-label="Two-dimensional map of all images at the selected layer"></svg></div>
+</div>
+</div>
+
+<div class="two">
+<div class="card">
+<h3>Manmade or natural can still be read out from drawings</h3>
+<p class="note">Linear SVM, leave 3+3 out, 200 random splits (the paper used 1000). Chance is 0.5 (paper Fig. 7).</p>
+<div class="seg" role="group" aria-label="Decoding view"><button data-dec="intra" aria-pressed="true">Same type</button><button data-dec="cross" aria-pressed="false">Across types</button></div>
+<div class="fig"><svg id="dec" role="img" aria-label="Decoding accuracy across layers"></svg></div>
+</div>
+<div class="card">
+<h3>The network's similarity matches people best for photos</h3>
+<p class="note">Spearman correlation between each layer's matrix and the matrix from the human odd-one-out task (paper Fig. 8A).</p>
+<div class="fig"><svg id="fit" role="img" aria-label="Fit to human similarity across layers"></svg></div>
+</div>
+</div>
+
+<div class="card" style="margin-top:24px">
+<h3>The dissimilarity matrices themselves</h3>
+<p class="note">Each square is 42×42 objects, natural first (ant to zebra), then manmade. Dark means the two objects look alike to the network or to people. Only Pool4 and Fc2 were saved.</p>
+<div class="tools"><div class="seg" role="group" aria-label="Matrix layer"><button data-mat="Pool4" aria-pressed="true">Pool4</button><button data-mat="Fc2" aria-pressed="false">Fc2</button><button data-mat="human" aria-pressed="false">Humans</button></div></div>
+<div class="mats" id="mats"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="images" style="padding-top:0">
+<div class="wrap">
+<h2>All 126 images and what VGG-16 said</h2>
+<p>Each object as photo, drawing and sketch, with the network's top-1 answer. Green is counted correct under the paper's WordNet rule. Tap an image for its top 5. The percentage is how many people named that image correctly.</p>
+<div class="tools">
+<div class="seg" role="group" aria-label="Filter"><button data-f="all" aria-pressed="true">All</button><button data-f="photoOk" aria-pressed="false">Photo right, drawing wrong</button><button data-f="anyOk" aria-pressed="false">Drawing or sketch right</button></div>
+<span class="small" id="count"></span>
+</div>
+<div class="det" id="det" hidden></div>
+<div class="grid" id="grid"></div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap small">
+<p>Stimuli, human data and scoring files: github.com/Singerjohannes/object_drawing_DNN (Singer, Seeliger, Kietzmann and Hebart, 2022). Network: torchvision VGG-16, IMAGENET1K_V1 weights. Layers: pool1–5 and fc1/fc2 before ReLU, as in the authors' script. Dissimilarity is 1 − Pearson r; matrix similarity is Spearman over the lower triangle. Our photo accuracy is 34/42 = 0.81; the paper reports 0.79.</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const T=['photos','drawings','sketches'],TN={photos:'Photos',drawings:'Drawings',sketches:'Sketches'},TV={photos:'--ph',drawings:'--dr',sketches:'--sk'};
+const INFO={Input:['raw pixels','224×224×3 = 150,528','The image itself, before the network. Photos and drawings share almost nothing here.'],
+Pool1:['edges, colour patches','112×112×64 = 802,816','After block 1. Small edge and colour detectors.'],
+Pool2:['corners, simple textures','56×56×128 = 401,408','After block 2. Combinations of edges.'],
+Pool3:['curves, small patterns','28×28×256 = 200,704','After block 3. Outlines start to matter, so drawings line up with photos.'],
+Pool4:['object parts','14×14×512 = 100,352','After block 4. Wheels, eyes, leaves. Photo and drawing still agree: the peak.'],
+Pool5:['larger parts, whole shapes','7×7×512 = 25,088','After the last conv block. The split begins.'],
+Fc1:['whole-object code','4,096','First fully connected layer. Tuned to photo texture; drawings drift into one cluster.'],
+Fc2:['code just before the answer','4,096','Last layer before the 1000 class scores. Photo and drawing arrangements barely match.']};
+let D,L='Pool4',decMode='intra',mat='Pool4',filt='all';
+const obs=[];
+function chart(svg,xs,series,opt){
+ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const m={l:40,r:W<520?12:110,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,y0=opt.min,y1=opt.max;
+  const X=i=>m.l+iw*i/(xs.length-1),Y=v=>m.t+ih*(1-(v-y0)/(y1-y0));
+  let h='';
+  for(let v=y0;v<=y1+1e-9;v+=opt.step){h+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`}
+  if(opt.chance!=null)h+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(opt.chance)}" y2="${Y(opt.chance)}" stroke="var(--mute)" stroke-dasharray="4 4"/>`;
+  const k=xs.indexOf(L);
+  if(k>=0)h+=`<rect x="${X(k)-12}" y="${m.t}" width="24" height="${ih}" fill="var(--hi)" opacity=".12"/>`;
+  xs.forEach((x,i)=>{if(W<520&&i%2&&x!==L)return;h+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" ${x===L?'style="fill:var(--hi);font-weight:600"':''}>${x}</text>`});
+  series.forEach(s=>{h+=`<polyline fill="none" stroke="var(${s.c})" stroke-width="2.5" ${s.dash?'stroke-dasharray="6 4"':''} points="${s.v.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+   s.v.forEach((v,i)=>{h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===k?5:3}" fill="var(${s.c})"><title>${esc(s.n)} at ${xs[i]}: ${v.toFixed(2)}</title></circle>`});
+   if(k>=0)h+=`<text x="${X(k)+8}" y="${Y(s.v[k])-8}" style="font-weight:600">${s.v[k].toFixed(2)}</text>`;});
+  if(W>=520){const ends=series.map(s=>({s,y:Y(s.v[s.v.length-1])})).sort((a,b)=>a.y-b.y);let last=-99;ends.forEach(e=>{const y=Math.max(e.y+4,last+16);last=y;h+=`<text x="${m.l+iw+8}" y="${y}" style="fill:var(${e.s.c});font-weight:600">${esc(e.s.n)}</text>`})}
+  else h+=`<text x="${m.l+4}" y="${m.t+12}">${series.map(s=>esc(s.n)).join(' · ')}</text>`;
+  svg.innerHTML=h};
+ if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._draw());svg._ro.observe(svg);obs.push(svg._ro)}
+ svg._draw=draw;draw();
+}
+function accBlock(){
+ const P={photos:.79,drawings:.14,sketches:.02};
+ $('#acc').innerHTML=`<div class="key"><span><i class="sw" style="background:var(--ink)"></i>Humans</span><span><i class="sw" style="background:var(--hi)"></i>VGG-16, this run</span><span><i class="sw" style="background:var(--mute)"></i>VGG-16, paper</span></div>`+
+ T.map(t=>`<div class="row"><b>${TN[t]}</b><div class="bars">${[['--ink',D.human_accuracy[t]],['--hi',D.accuracy[t]],['--mute',P[t]]].map(([c,v])=>`<div class="bar"><div class="track"><div class="fill" style="width:${v*100}%;background:var(${c})"></div></div><span>${v.toFixed(2)}</span></div>`).join('')}</div></div>`).join('')+
+ `<p class="small">Top-1 accuracy on 42 images each. This run: ${T.map(t=>Math.round(D.accuracy[t]*42)+'/42').join(', ')}.</p>`;
+}
+function strip(){
+ $('#strip').innerHTML=D.rsa_layers.map(l=>`<button data-l="${l}" aria-pressed="${l===L}"><span class="n">${l}</span><span class="s">${INFO[l][0]}</span></button>`).join('');
+ const i=INFO[L],k=D.rsa_layers.indexOf(L),r=D.rsa;
+ $('#what').innerHTML=`<b>${L}</b> · ${i[1]} numbers per image. ${i[2]} Photo–drawing similarity here: <b>${r['Photo-Drawing'][k].toFixed(2)}</b>.`;
+}
+function mds(){
+ const svg=$('#mds');
+ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  if(L==='Input'){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Pick a network layer (Pool1 to Fc2) to see the map.</text>`;return}
+  const p=D.mds[L],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),pad=18;
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),s=Math.min((W-2*pad)/(x1-x0),(H-2*pad-22)/(y1-y0));
+  const cx=W/2-(x0+x1)/2*s,cy=(H+22)/2-(y0+y1)/2*s;
+  let h=T.map((t,j)=>`<g transform="translate(${8+j*(W<420?78:96)},14)"><circle r="5" fill="var(${TV[t]})"/><text x="9" y="4">${TN[t]}</text></g>`).join('');
+  [2,1,0].forEach(j=>{for(let i=0;i<42;i++){const q=p[j*42+i],x=cx+q[0]*s,y=cy+q[1]*s;h+=`<circle cx="${x}" cy="${y}" r="5" fill="var(${TV[T[j]]})" stroke="var(--bg)" stroke-width="1"><title>${esc(D.categories[i])} (${TN[T[j]].slice(0,-1).toLowerCase()})</title></circle>`}});
+  svg.innerHTML=h};
+ if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._draw());svg._ro.observe(svg);obs.push(svg._ro)}
+ svg._draw=draw;draw();
+}
+function mats(){
+ const idx=D.categories.map((c,i)=>i).sort((a,b)=>(D.natural[b]-D.natural[a])||D.categories[a].localeCompare(D.categories[b]));
+ const src=mat==='human'?T.map(t=>[TN[t]+' (people)',D.human_rdms[t]]):T.map(t=>[TN[t]+' · '+mat,D.rdms[t][mat]]);
+ $('#mats').innerHTML=src.map((s,j)=>`<figure><canvas width="42" height="42" id="m${j}"></canvas><figcaption>${esc(s[0])}</figcaption></figure>`).join('')+
+ `<figure><canvas width="42" height="42" id="m3"></canvas><figcaption>Photos minus drawings (red = they disagree)</figcaption></figure>`;
+ const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+ const all=src.flatMap(s=>s[1].flat().filter((v,i)=>i%43));const lo=Math.min(...all),hi=Math.max(...all);
+ src.forEach((s,j)=>{const c=$('#m'+j).getContext('2d'),im=c.createImageData(42,42);
+  idx.forEach((a,r)=>idx.forEach((b,q)=>{const v=(s[1][a][b]-lo)/(hi-lo||1),g=dark?Math.round(20+215*(1-v)):Math.round(255*v),o=(r*42+q)*4;im.data.set([g*.92,g*.86,g,255],o)}));c.putImageData(im,0,0)});
+ const c=$('#m3').getContext('2d'),im=c.createImageData(42,42);
+ idx.forEach((a,r)=>idx.forEach((b,q)=>{const d=Math.min(1,Math.abs(src[0][1][a][b]-src[1][1][a][b])/((hi-lo)*.5||1)),o=(r*42+q)*4;im.data.set(dark?[30+200*d,30,40,255]:[255,255*(1-d),255*(1-d),255],o)}));c.putImageData(im,0,0);
+}
+function charts(){
+ const r=D.rsa;
+ chart($('#rsa'),D.rsa_layers,[{n:'Photo–Drawing',c:'--ph',v:r['Photo-Drawing']},{n:'Photo–Sketch',c:'--dr',v:r['Photo-Sketch']},{n:'Drawing–Sketch',c:'--sk',v:r['Drawing-Sketch']}],{min:0,max:1,step:.2});
+ const d=D.decoding;
+ const ser=decMode==='intra'?T.map(t=>({n:TN[t],c:TV[t],v:d[t+'->'+t]})):[{n:'Drawing→Sketch',c:'--sk',v:d['drawings->sketches']},{n:'Photo→Drawing',c:'--ph',v:d['photos->drawings']},{n:'Photo→Sketch',c:'--dr',v:d['photos->sketches'],dash:1}];
+ chart($('#dec'),D.layers,ser,{min:.3,max:1,step:.1,chance:.5});
+ chart($('#fit'),D.layers,T.map(t=>({n:TN[t],c:TV[t],v:D.human_fit[t]})),{min:0,max:.6,step:.2});
+}
+function grid(){
+ const P=D.predictions,H=D.human_acc_per_image;
+ const keep=i=>filt==='all'||(filt==='photoOk'?P.photos[i].correct&&!P.drawings[i].correct:P.drawings[i].correct||P.sketches[i].correct);
+ const ids=D.categories.map((c,i)=>i).filter(keep);
+ $('#count').textContent=`${ids.length} of 42 objects`;
+ $('#grid').innerHTML=ids.map(i=>`<article class="obj"><h4>${esc(D.categories[i])}<small>${D.natural[i]?'natural':'manmade'}</small></h4><div class="ims">${T.map(t=>{const p=P[t][i];return `<div><button data-i="${i}" data-t="${t}" aria-label="${esc(TN[t]+' of '+D.categories[i])}"><img loading="lazy" src="img/${t==='sketches'?'sketch':t.slice(0,-1)}_${esc(D.categories[i])}.jpg" alt=""></button><div class="lab"><span class="${p.correct?'ok':'bad'}">${p.correct?'✓':'✗'} ${esc(p.top5[0].label.replace(/_/g,' '))}</span><br><span class="small">people ${Math.round(H[t][i]*100)}%</span></div></div>`}).join('')}</div></article>`).join('');
+}
+function detail(i,t){
+ const p=D.predictions[t][i],box=$('#det');
+ box.hidden=false;
+ box.innerHTML=`<img src="img/${t==='sketches'?'sketch':t.slice(0,-1)}_${esc(D.categories[i])}.jpg" alt=""><div><b>${esc(D.categories[i])}</b>, ${TN[t].slice(0,-1).toLowerCase()}: VGG-16 top 5<ol>${p.top5.map(q=>`<li class="${q.ok?'ok':''}">${esc(q.label.replace(/_/g,' '))} · ${(q.p*100).toFixed(1)}%</li>`).join('')}</ol><button class="x" id="close">Close</button></div>`;
+}
+function all(){strip();charts();mds()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.l){L=b.dataset.l;all()}
+ else if(b.dataset.dec){decMode=b.dataset.dec;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));charts()}
+ else if(b.dataset.mat){mat=b.dataset.mat;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));mats()}
+ else if(b.dataset.f){filt=b.dataset.f;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));grid()}
+ else if(b.dataset.i){detail(+b.dataset.i,b.dataset.t)}
+ else if(b.id==='close'){$('#det').hidden=true}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#det').hidden=true});
+new MutationObserver(()=>{if(D)mats()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+fetch('results.json').then(r=>r.json()).then(j=>{D=j;accBlock();all();mats();grid()}).catch(()=>{$('#acc').innerHTML='<p class="bad">Could not load results.json.</p>'});
+}
+</script>
+</body>
+</html>

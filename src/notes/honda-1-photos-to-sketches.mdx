@@ -1,0 +1,121 @@
+---
+title: From photos to sketches (Singer et al. 2022)
+course: M1 Seminar · Honda papers
+section: "1"
+date: 2026-12-10
+summary: A CNN trained on photos fails on drawings of the same objects. Which layer breaks, and why.
+---
+
+## The problem
+
+You can name a pineapple in a photo, a line drawing or a rough sketch equally fast. A CNN trained on ImageNet photos cannot. Earlier papers disagreed about how bad this is:
+
+- some said CNNs fail on drawings (low accuracy),
+- others said CNNs represent drawings like photos (similar features inside).
+
+<Goal>
+Find out **whether, where and why** a photo-trained CNN fails on drawings and sketches, and compare it with people.
+</Goal>
+
+**Paper.** J. J. D. Singer, K. Seeliger, T. C. Kietzmann, M. N. Hebart, "From photos to sketches: how humans and deep neural networks process objects across different levels of visual abstraction", *Journal of Vision* 22(2):4, 2022.
+
+## What kind of paper it is
+
+An **analysis paper** from computational neuroscience (vision science). It proposes **no new method**. It takes an existing network, treats it like a subject in a psychology experiment, and measures it layer by layer next to human data. Everything it uses already existed: VGG-16, Stylized ImageNet, ImageNet-Sketch, RSA, the odd-one-out task. What is new is the image set and the findings.
+
+It is long (19 pages) because a journal has no page limit, every claim gets a statistical test, and the human experiments need full methods. References alone take 4 pages.
+
+## 何をさせるCNN
+
+**Image classification.** One image goes in (224×224), 1000 ImageNet class probabilities come out, and the top one is the answer. The network is **VGG-16**, downloaded already trained on 1.4 million ImageNet **photos**. It has never seen a drawing. In this paper it is not a tool for solving a task; it is the **thing being studied**.
+
+<SayIt>
+画像を入力して、写っている物体が何かを1000クラスから答える画像分類CNNです。ImageNetの写真だけで学習済みのVGG-16で、この論文ではそれに写真・線画・スケッチを見せて、どこまで認識できるか、内部の特徴がどう変わるかを調べています。
+</SayIt>
+
+## The domains (領域)
+
+A domain is one kind of image with its own look. Here there are three: **photos**, **line drawings**, **sketches**. The objects are the same; only the look changes. The network trained on one domain (photos) and is tested on all three. That is a **domain shift** problem.
+
+<SayIt>
+この論文では写真・線画・スケッチがそれぞれ異なる領域です。CNNは写真の領域だけで学習していて、線画やスケッチの領域にどこまで汎化できるかを調べています。
+</SayIt>
+
+## Setup
+
+- **Images.** 42 objects (21 manmade, 21 natural), each as a photo with the background removed, a line drawing and a sketch. 126 images. One professional artist drew the drawings and sketches. They are **test only**: no network trains on them.
+- **Ground truth** is fixed by design: the dog drawing is a dog. Human answers are not the ground truth; people are a second test-taker.
+- **Models.** VGG-16 in four versions: trained on ImageNet (IN), random weights, trained on Stylized ImageNet (SIN, shape-biased), and IN fine-tuned on ImageNet-Sketch with everything up to pool4 frozen (FT). Only FT is trained by the authors.
+- **People.** 480 online workers named the images (accuracy). 742 did an odd-one-out task on triplets (similarity judgments).
+
+## The layers they look at
+
+VGG-16 works in stages. The paper reads the output at 7 checkpoints, plus raw pixels as a baseline. Each checkpoint turns one image into one long list of numbers.
+
+- **Input** (150,528 numbers): raw pixels
+- **Pool1** (802,816): edges, colour patches
+- **Pool2** (401,408): corners, simple textures
+- **Pool3** (200,704): curves, small patterns
+- **Pool4** (100,352): object parts
+- **Pool5** (25,088): larger parts, whole shapes
+- **Fc1** (4,096): whole-object code
+- **Fc2** (4,096): code just before the answer
+
+## RSA: what "similar" means
+
+At one layer, take the 42 photos and ask which pairs look alike to the network (dog close to cat, far from car). Write it as a 42×42 matrix of dissimilarities, $1 - r$ (Pearson). Do the same for the 42 drawings. Then correlate the two matrices (Spearman).
+
+<KeyEq name="Photo–drawing similarity at one layer">
+$$
+\rho_{\text{photo,drawing}} = \operatorname{Spearman}\big(\text{lower triangle of } D_{\text{photo}},\ \text{lower triangle of } D_{\text{drawing}}\big)
+$$
+</KeyEq>
+
+High means the network **arranges** the drawings the same way as the photos, which is what a person does. It does **not** mean the answers are right: at Pool4 the similarity is 0.8 while accuracy on drawings is only 0.14.
+
+## Findings
+
+1. **Accuracy.** People: 0.97 / 0.96 / 0.90 (photo / drawing / sketch). VGG-16 IN: 0.79 / 0.14 / 0.02.
+2. **Similar until Pool4, then split.** Photo–drawing similarity rises from about 0.1 (pixels) to about 0.8 (Pool2–Pool4), then falls to about 0.15 at Fc2.
+3. **Architecture helps, photo training hurts the late layers.** An untrained VGG-16 also shows the early rise, but its late layers do not drop.
+4. **Shifted, not collapsed.** Late layers put all drawings and sketches in one tight cluster, yet a linear SVM can still tell manmade from natural from them (intra-domain decoding), and they still match human similarity. Cross-domain decoding works only drawing → sketch.
+5. **Texture bias is part of it.** The shape-biased SIN keeps more late-layer similarity and gets 0.50 on drawings.
+6. **Retraining only the late layers fixes drawings.** FT gets 0.86 / 0.79 / 0.21. Sketches stay poor.
+
+<SayIt>
+写真で学習したCNNでも、Pool4までは写真と線画をほぼ同じように表現しています。崩れるのは後半の層で、写真のテクスチャに偏っているためです。後半の層だけを線画で再学習すると線画は認識できるようになりますが、スケッチはまだ難しいです。
+</SayIt>
+
+## Our rerun
+
+I reran Experiment 1 with the authors' stimuli and code rules (torchvision VGG-16, WordNet scoring, their human data, no significance tests). It matches the paper: accuracy **0.81 / 0.14 / 0.02**, photo–drawing similarity 0.12 → 0.49 → 0.78 → **0.81** → 0.80 → 0.51 → 0.27 → 0.16 from Input to Fc2.
+
+[Open the rerun app](apps/photos-to-sketches/) to pick a layer, see the similarity curve, the map of all 126 images, the matrices, and every image with VGG-16's answer.
+
+## Weak points (for discussion)
+
+- 42 objects drawn by one artist; another artist's style might change the result.
+- Mainly VGG-16, already old in 2022. The appendix network (vNet) shows a weaker drop. No ResNet, ViT or CLIP.
+- The decoding test is only manmade vs natural, a 2-class problem.
+- Sketches stay unsolved; both proposed reasons are untested.
+- The texture idea is from Geirhos et al. 2019; this paper applies it to drawings layer by layer.
+
+<QAList>
+<QA q="Is it a method paper?">
+No. It is an analysis study. It explains why a photo-trained CNN fails on drawings and which layers are responsible.
+</QA>
+<QA q="Is it trained from scratch on the drawings?">
+No. The 126 images are only a test. Three of the four networks are downloaded or untrained; the fine-tuned one starts from ImageNet weights and trains on ImageNet-Sketch (about 51,000 drawings), not on these images.
+</QA>
+<QA q="Why only one drawing per object?">
+The set is small (42 per type), so one image moves accuracy by about 2.4 points. 0.14 on drawings is 6 of 42; 0.02 on sketches is 1 of 42.
+</QA>
+<QA q="What is intra-domain classification?">
+Train a linear SVM on one image type and test on the same type (drawings → drawings), manmade vs natural, leave 3+3 out. Above 0.5 means category information is still in that layer. Cross-domain trains on one type and tests on another.
+</QA>
+<QA q="What is VGG?">
+An image classifier from Oxford's Visual Geometry Group (Simonyan and Zisserman, ICLR 2015). Its idea is only depth: stacks of 3×3 convolutions with pooling, 16 or 19 layers. Three 3×3 layers see 7×7 with 27C² weights instead of 49C². 138M parameters, 2nd in ImageNet 2014 classification.
+</QA>
+</QAList>
+
+**References.** Singer et al., *Journal of Vision* 22(2):4, 2022, [doi:10.1167/jov.22.2.4](https://doi.org/10.1167/jov.22.2.4). Code and stimuli: [github.com/Singerjohannes/object_drawing_DNN](https://github.com/Singerjohannes/object_drawing_DNN). K. Simonyan, A. Zisserman, "Very Deep Convolutional Networks for Large-Scale Image Recognition", ICLR 2015, [arXiv:1409.1556](https://arxiv.org/abs/1409.1556). R. Geirhos et al., "ImageNet-trained CNNs are biased towards texture", ICLR 2019.
