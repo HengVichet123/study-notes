@@ -187,7 +187,7 @@ def page(p):
 <style>{CSS}</style>
 </head>
 <body style="--accent:{e(p.get("accent", "#0066cc"))}">
-<nav class="top"><a href="../../">← Study Notes</a></nav>
+<nav class="top"><a href="../../#/projects">← Projects</a></nav>
 <header class="hero">
 <div class="course">{e(p["course"])}</div>
 <h1>{e(p["title"])}</h1>
