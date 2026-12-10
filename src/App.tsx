@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { courses, notes } from './notes'
 import { mdxComponents } from './components'
 import { groups, type Item } from './collection'
-import { IsoScene } from './IsoScene'
+const Room3D = lazy(() => import('./Room3D'))
 
 // The seminar notes reader lists class notes only; paper notes have their own card on the home page.
 const readerCourses = courses.filter((c) => !c.notes.every((n) => n.slug.startsWith('honda-')))
@@ -44,7 +44,7 @@ function NotesHome() {
   return (
     <div className="page home">
       <header className="large-title">
-        <p className="kicker"><Link to="/">← All pages</Link></p>
+        <p className="kicker"><Link to="/projects">← All projects</Link></p>
         <h1>Seminar notes</h1>
         <p className="subtitle">
           Classes and materials, explained step by step. {readerCourses.length}{' '}
@@ -74,31 +74,14 @@ function Card({ it }: { it: Item }) {
 }
 
 function Gallery() {
-  const count = groups.reduce((n, g) => n + g.items.length, 0)
-  const apps = groups.reduce((n, g) => n + g.items.filter((i) => i.kind === 'App').length, 0)
   return (
     <div className="me">
       <main className="me-main">
-        <section className="me-hero">
-          <div className="me-intro">
-            <p className="kicker">Study Notes</p>
-            <h1>Vichet HENG</h1>
-            <p className="me-lede">
-              M1 student at Toyohashi University of Technology, from Cambodia. I work on computer vision and AR.
-            </p>
-            <p className="me-lede">
-              This is where I keep my pages for classes: notes, apps, experiments and talks.
-            </p>
-            <dl className="me-stats">
-              <div><dt>Pages</dt><dd>{count}</dd></div>
-              <div><dt>Class notes</dt><dd>{readerCount}</dd></div>
-              <div><dt>Apps</dt><dd>{apps}</dd></div>
-            </dl>
-          </div>
-          <div className="me-art">
-            <IsoScene />
-          </div>
-        </section>
+        <header className="pj-head">
+          <Link to="/" className="pj-back">← Vichet HENG</Link>
+          <h1>Projects</h1>
+          <p className="me-lede">Talks, reports, experiments, notes and apps from my classes.</p>
+        </header>
         {groups.map((g) => (
           <section key={g.group} className="group">
             <h2 className="group-header">{g.group}</h2>
@@ -232,7 +215,7 @@ export default function App() {
   }, [pathname])
 
   useEffect(() => {
-    document.title = current ? `${current.title} · Study Notes` : pathname === '/notes' ? 'Seminar notes · Study Notes' : 'Study Notes'
+    document.title = current ? `${current.title} · Study Notes` : pathname === '/notes' ? 'Seminar notes · Vichet HENG' : pathname === '/projects' ? 'Projects · Vichet HENG' : 'Vichet HENG'
   }, [current, pathname])
 
   useEffect(() => {
@@ -260,14 +243,15 @@ export default function App() {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
   }, [mobileOpen])
 
-  if (pathname === '/') return <Gallery />
+  if (pathname === '/') return <Suspense fallback={<div className="r3-loading">Vichet HENG</div>}><Room3D /></Suspense>
+  if (pathname === '/projects') return <Gallery />
 
   return (
     <div className={'shell' + (collapsed ? ' is-collapsed' : '') + (mobileOpen ? ' is-mobile-open' : '')}>
       <div className="scrim" onClick={() => setMobileOpen(false)} aria-hidden="true" />
       <aside className="sidebar" aria-label="Notes list">
         <div className="sb-top">
-          <Link to="/" className="sb-title" title="All pages">← All pages</Link>
+          <Link to="/projects" className="sb-title" title="All projects">← All projects</Link>
           <button
             type="button"
             className="icon-btn sb-toggle"
@@ -282,7 +266,7 @@ export default function App() {
             ✕
           </button>
         </div>
-        <Link to="/" className="icon-btn sb-rail-home" aria-label="All pages" title="All pages">
+        <Link to="/projects" className="icon-btn sb-rail-home" aria-label="All projects" title="All projects">
           <HomeIcon />
         </Link>
         <div className="sb-body">

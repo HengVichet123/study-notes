@@ -64,3 +64,10 @@ Add the page's card in `src/collection.ts` with `classPage(...)`.
 
 Before a PDF or video goes in, remove the student ID and anyone else's personal data
 (names, classmates' student numbers). The public copies in `files/` are the cleaned ones.
+
+## Home page: the 3D room
+
+`src/Room3D.tsx` (three.js via react-three-fiber, loaded only on `/`). The desk faces a window
+over a city; objects carry AR overlays that lead to the site (`SPOTS` at the top of the file).
+Light follows the visitor's clock. Debug URL params: `?hour=21` (time of day), `?spot=monitor`
+(show one overlay), `?look=-1..1` (turn the view). All class material is on `#/projects`.
