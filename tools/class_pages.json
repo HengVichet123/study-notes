@@ -1,0 +1,119 @@
+{
+  "_readme": "One entry per class page. tools/build_class_pages.py writes public/apps/<slug>/index.html, thumbnails and posters. 'from' = source file on earlygrey, copied into files/. PDFs and talk videos with the student ID are prepared by tools/redact/ first and listed without 'from'.",
+  "pages": [
+    {
+      "slug": "ds1-model3",
+      "course": "Data Science and Analysis 1",
+      "title": "Training IBM Model 3 in Practice",
+      "subtitle": "Knight, A Statistical MT Tutorial Workbook, sections 28 to 33 · Group H",
+      "meta": ["Talk", "November to December 2026"],
+      "accent": "#2f4bd1",
+      "sections": [
+        {"type": "video", "title": "Recorded talk", "src": "files/talk.mp4", "poster_at": 20, "caption": "16 November 2026"},
+        {"type": "deck", "title": "Live talk slides", "pdf": "files/slides.pdf", "caption": "7 December 2026"},
+        {"type": "links", "title": "Demos", "items": [
+          {"title": "Model 3 demo site", "href": "https://model3-demo.vercel.app/", "image": "files/model3_demo.jpg", "caption": "Training IBM Model 3 with 76× fewer alignments: results, try it, corpus, code"},
+          {"title": "EM for Model 1 and Model 3", "href": "em/", "image": "files/em_demo.jpg", "caption": "Write or pick a corpus, train four ways, then step through every round"}
+        ]}
+      ]
+    },
+    {
+      "slug": "xr-psychology-1",
+      "course": "XR and Psychology 1",
+      "title": "Matching the senses",
+      "subtitle": "One pair of glasses that keeps your eyes and inner ear in sync in XR",
+      "meta": ["Final presentation", "December 2026"],
+      "accent": "#c0392b",
+      "sections": [
+        {"type": "video", "title": "Final presentation video", "src": "files/talk.mp4", "poster_at": 40},
+        {"type": "deck", "title": "Slides", "pdf": "files/slides.pdf"}
+      ]
+    },
+    {
+      "slug": "robot-perception-1",
+      "course": "Robotic Perception and Human-Robot Interaction 1",
+      "title": "Bayesian filtering for 6DoF object pose tracking",
+      "subtitle": "The ICG tracker with a Kalman filter, tested on BCOT and on my own handheld clip",
+      "meta": ["Assignments 1 and 2", "November 2026"],
+      "accent": "#0a7f6f",
+      "sections": [
+        {"type": "video", "title": "Assignment 2 video", "src": "files/talk.mp4", "poster_at": 50},
+        {"type": "gallery", "title": "Results", "items": [
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/results/final/fig_add_curves.png", "src": "files/fig_add_curves.jpg", "caption": "Frames under each ADD threshold. Easy static handheld: AUC 36.5 alone, 53.4 with Kalman. Complex movable handheld: 51.2 alone, 48.9 with Kalman.", "wide": true},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/results/final/fig_examples_kalman_helps.png", "src": "files/fig_kalman_helps.jpg", "caption": "Frames where the filter keeps the object"},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/results/final/fig_examples_kalman_hurts.png", "src": "files/fig_kalman_hurts.jpg", "caption": "Frames where the filter loses it"},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/results/final/fig_bcot_example.png", "src": "files/fig_bcot_example.jpg", "caption": "BCOT frame: ICG alone vs ICG + Kalman"}
+        ]},
+        {"type": "clips", "title": "Clips", "items": [
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/results/fast2_side_by_side.mp4", "src": "files/side_by_side.mp4", "caption": "Fast handheld motion: ICG alone vs ICG + Kalman", "poster_at": 3},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/anim/icg_concept.mp4", "src": "files/icg_concept.mp4", "caption": "How ICG fits the outline", "poster_at": 20},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/anim/icg_steps.mp4", "src": "files/icg_steps.mp4", "caption": "ICG step by step", "poster_at": 3},
+          {"from": "/home/vichet/vichet_workspace/school/classes/M1-classes/後期/後期1-Oct-Dec/Robotic-Perception-HRI-1/assignment2/anim/icg_flow.mp4", "src": "files/icg_flow.mp4", "caption": "Where the Kalman filter goes", "poster_at": 8}
+        ]},
+        {"type": "deck", "title": "Assignment 2 slides", "pdf": "files/a2_slides.pdf"},
+        {"type": "docs", "title": "Reports", "items": [
+          {"pdf": "files/a2_report.pdf", "title": "Assignment 2 report", "caption": "ICG tracker with a Kalman filter"},
+          {"pdf": "files/a1_report.pdf", "title": "Assignment 1", "caption": "Bayes filter on a 1D line, Kalman filter on a line, SLAM with a particle filter"}
+        ]}
+      ]
+    },
+    {
+      "slug": "sensation-perception-1",
+      "course": "Human Sensation and Perception 1",
+      "title": "Perception experiments",
+      "subtitle": "Thresholds, signal detection and the Simon effect, measured and analysed",
+      "meta": ["Reports", "November to December 2026"],
+      "accent": "#8e44ad",
+      "sections": [
+        {"type": "docs", "title": "Reports", "items": [
+          {"pdf": "files/simon_group.pdf", "title": "Simon effect: group experiment", "caption": "10 participants, paired t-tests on RT and error rate"},
+          {"pdf": "files/simon_single.pdf", "title": "Simon effect: one participant", "caption": "Data plot for a single participant"},
+          {"pdf": "files/sdt.pdf", "title": "Signal detection experiment", "caption": "Hit and false alarm rates, d′"},
+          {"pdf": "files/mocs.pdf", "title": "Method of constant stimuli", "caption": "Dot threshold"}
+        ]}
+      ]
+    },
+    {
+      "slug": "special-lectures",
+      "course": "Special lectures",
+      "title": "Special lecture reports",
+      "subtitle": "Foundation models, robot hands and warehouse robots",
+      "meta": ["Reports", "November to December 2026"],
+      "accent": "#d35400",
+      "sections": [
+        {"type": "docs", "title": "Reports", "items": [
+          {"pdf": "files/trellis_en.pdf", "title": "TRELLIS: a foundation model for 3D generation", "caption": "Special Lecture I · English"},
+          {"pdf": "files/trellis_ja.pdf", "title": "TRELLIS (Japanese)", "caption": "Special Lecture I · 日本語"},
+          {"pdf": "files/robot_hand.pdf", "title": "What constitutes a truly useful robot hand?", "caption": "Advanced Topics in Computer Science and Engineering II"},
+          {"pdf": "files/warehouse.pdf", "title": "Designing autonomy for a warehouse robot", "caption": "倉庫ロボットにどこまで任せるか · 11 November 2026"}
+        ]}
+      ]
+    },
+    {
+      "slug": "cc1",
+      "course": "Culture and Communication 1",
+      "title": "Why do Cambodians and Japanese treat strangers differently?",
+      "subtitle": "Greeting, personal space and pace in the two countries",
+      "meta": ["Talk", "2026"],
+      "accent": "#b7950b",
+      "sections": [
+        {"type": "deck", "title": "Slides", "pdf": "files/slides.pdf"}
+      ]
+    },
+    {
+      "slug": "seminar-talks",
+      "course": "M1 seminar",
+      "title": "Seminar talks",
+      "subtitle": "Paper introductions and book chapters presented in the lab seminar",
+      "meta": ["Talks", "October to November 2026"],
+      "accent": "#1f6feb",
+      "sections": [
+        {"type": "deck", "title": "Scalable Diffusion Models with Transformers (DiT)", "pdf": "files/dit.pdf", "caption": "Paper introduction · November 2026"},
+        {"type": "deck", "title": "Restore3D: breathing life into broken objects", "pdf": "files/restore3d.pdf", "caption": "Paper introduction · November 2026"},
+        {"type": "deck", "title": "Denoising Diffusion Probabilistic Models", "pdf": "files/ddpm.pdf", "caption": "Paper introduction · November 2026"},
+        {"type": "deck", "title": "Single view metrology: linear perspective", "pdf": "files/single_view_metrology.pdf", "caption": "Foundations of Computer Vision, 42.1 to 42.3 · October 2026"},
+        {"type": "deck", "title": "Learning-based stereo and homographies", "pdf": "files/stereo_homography.pdf", "caption": "Foundations of Computer Vision, 40.4 to 41 · October 2026"}
+      ]
+    }
+  ]
+}

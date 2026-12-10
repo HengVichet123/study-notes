@@ -59,6 +59,7 @@ function NotesHome() {
 function Card({ it }: { it: Item }) {
   const body = (
     <>
+      {it.image && <img className="card-img" src={it.image} alt="" loading="lazy" />}
       <span className={'card-kind kind-' + it.kind.replace(/\s/g, '-').toLowerCase()}>{it.kind}</span>
       <span className="card-title">{it.title}</span>
       <span className="card-sum">{it.summary}</span>
@@ -66,9 +67,9 @@ function Card({ it }: { it: Item }) {
     </>
   )
   return it.to ? (
-    <Link to={it.to} className="card">{body}</Link>
+    <Link to={it.to} className={it.image ? 'card has-img' : 'card'}>{body}</Link>
   ) : (
-    <a href={it.href} className="card">{body}</a>
+    <a href={it.href} className={it.image ? 'card has-img' : 'card'}>{body}</a>
   )
 }
 

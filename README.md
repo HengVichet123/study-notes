@@ -54,3 +54,13 @@ Every card on the home page is one entry in `src/collection.ts` (`group` = the c
 npm install
 npm run dev
 ```
+
+## Class pages (slides, reports, videos)
+
+Each class has a generated page in `public/apps/<slug>/`, built from `tools/class_pages.json`
+by `python tools/build_class_pages.py [slug ...]` (needs pdftoppm, ffmpeg, Pillow).
+Section types: `video`, `deck` (slide strip from a PDF), `docs` (report cards), `gallery`, `clips`, `links`.
+Add the page's card in `src/collection.ts` with `classPage(...)`.
+
+Before a PDF or video goes in, remove the student ID and anyone else's personal data
+(names, classmates' student numbers). The public copies in `files/` are the cleaned ones.

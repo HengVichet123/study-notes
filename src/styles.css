@@ -380,6 +380,9 @@ text.fill-blue { fill: var(--blue); }
 }
 .kind-app { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
 .kind-paper-note { color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.kind-report { color: var(--teal, #0a7f6f); background: color-mix(in srgb, #0a7f6f 12%, transparent); }
+.card.has-img { overflow: hidden; }
+.card-img { display: block; width: calc(100% + 36px); margin: -16px -18px 6px; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; background: #e8e8ed; border-bottom: 0.5px solid var(--sep); }
 .kind-talk { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
 .card-title { font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
 .card-sum { font-size: 15px; line-height: 1.4; color: var(--label-2); flex: 1; }
