@@ -4,6 +4,7 @@ import { MDXProvider } from '@mdx-js/react'
 import { courses, notes } from './notes'
 import { mdxComponents } from './components'
 import { groups, type Item } from './collection'
+import { IsoScene } from './IsoScene'
 
 // The seminar notes reader lists class notes only; paper notes have their own card on the home page.
 const readerCourses = courses.filter((c) => !c.notes.every((n) => n.slug.startsWith('honda-')))
@@ -73,24 +74,76 @@ function Card({ it }: { it: Item }) {
 
 function Gallery() {
   const count = groups.reduce((n, g) => n + g.items.length, 0)
+  const apps = groups.reduce((n, g) => n + g.items.filter((i) => i.kind === 'App').length, 0)
   return (
-    <div className="gallery">
-      <header className="large-title">
-        <h1>Study Notes</h1>
-        <p className="subtitle">
-          My pages for classes: notes, apps, experiments and talks. {count} {count === 1 ? 'page' : 'pages'}.
-        </p>
-      </header>
-      {groups.map((g) => (
-        <section key={g.group} className="group">
-          <h2 className="group-header">{g.group}</h2>
-          <div className="cards">
-            {g.items.map((it) => (
-              <Card key={it.id} it={it} />
-            ))}
+    <div className="me">
+      <aside className="me-side" aria-label="All pages">
+        <div className="me-side-in">
+          <div className="me-side-title">Pages</div>
+          {groups.map((g) => (
+            <section key={g.group}>
+              <h2 className="side-course">{g.group}</h2>
+              {g.items.map((it) => {
+                const inner = (
+                  <>
+                    <span className={'me-dot kind-' + it.kind.replace(/\s/g, '-').toLowerCase()} aria-hidden="true" />
+                    <span className="side-title">{it.title}</span>
+                  </>
+                )
+                return it.to ? (
+                  <Link key={it.id} to={it.to} className="side-row" title={it.title}>{inner}</Link>
+                ) : (
+                  <a key={it.id} href={it.href} className="side-row" title={it.title}>{inner}</a>
+                )
+              })}
+            </section>
+          ))}
+        </div>
+      </aside>
+      <main className="me-main">
+        <section className="me-hero">
+          <div className="me-intro">
+            <p className="kicker">Study Notes</p>
+            <h1>Vichet HENG</h1>
+            <p className="me-lede">
+              M1 student at Toyohashi University of Technology, from Cambodia. I work on computer vision and AR.
+            </p>
+            <p className="me-lede">
+              This is where I keep my pages for classes: notes, apps, experiments and talks.
+            </p>
+            <dl className="me-stats">
+              <div><dt>Pages</dt><dd>{count}</dd></div>
+              <div><dt>Class notes</dt><dd>{readerCount}</dd></div>
+              <div><dt>Apps</dt><dd>{apps}</dd></div>
+            </dl>
+          </div>
+          <div className="me-art">
+            <IsoScene />
           </div>
         </section>
-      ))}
+        {groups.map((g) => (
+          <section key={g.group} className="group">
+            <h2 className="group-header">{g.group}</h2>
+            <div className="cards">
+              {g.items.map((it) => (
+                <Card key={it.id} it={it} />
+              ))}
+            </div>
+          </section>
+        ))}
+        <footer className="me-foot">
+          <Link to="/notes" className="me-foot-link">
+            <span>
+              <strong>Original Study Notes page</strong>
+              <span>The full list of class notes, with the reading sidebar.</span>
+            </span>
+            <span className="chevron" aria-hidden="true" />
+          </Link>
+          <p>
+            <a href="https://github.com/HengVichet123">GitHub · HengVichet123</a>
+          </p>
+        </footer>
+      </main>
     </div>
   )
 }
