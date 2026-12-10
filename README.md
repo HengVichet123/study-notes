@@ -72,3 +72,8 @@ over a city; objects carry AR overlays that lead to the site (`SPOTS` at the top
 Light follows the visitor's clock. Debug URL params: `?hour=21` (time of day), `?spot=monitor`
 (show one overlay), `?view=left|desk|right` (start in a side view). The view only changes
 when the visitor clicks a side arrow (or presses the arrow keys); the pointer does not move it. All class material is on `#/projects`.
+
+Furniture, plants, lamps, books and the floor, desk and wall textures are CC0 scans from
+[Poly Haven](https://polyhaven.com), packed with `gltf-transform optimize --texture-compress webp
+--texture-size 1024 --compress meshopt` into `public/room3d/` (about 6 MB). The monitor, laptop,
+window, city and bed are built in code.

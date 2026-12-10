@@ -1,6 +1,6 @@
 import { createContext, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Edges, Html, RoundedBox, Sparkles, useCursor } from '@react-three/drei'
+import { Edges, Html, RoundedBox, Sparkles, useCursor, useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { useNavigate } from 'react-router-dom'
 import { items } from './collection'
@@ -118,6 +118,40 @@ function ARBox({ c, s }: { c: THREE.Vector3; s: THREE.Vector3 }) {
   )
 }
 function Glow() { return null }
+
+/* ---------- models: CC0 scans from Poly Haven (polyhaven.com), packed to .glb in public/room3d ---------- */
+const M = (name: string) => `${BASE}room3d/${name}.glb`
+type ModelProps = { name: string; pick?: string[]; zero?: boolean; onReady?: (o: THREE.Object3D) => void } & Omit<JSX.IntrinsicElements['group'], 'children'>
+function Model({ name, pick, zero, onReady, ...props }: ModelProps) {
+  const { scene } = useGLTF(M(name))
+  const obj = useMemo(() => {
+    let root: THREE.Object3D
+    if (pick) {
+      root = new THREE.Group()
+      for (const n of pick) {
+        const o = scene.getObjectByName(n)
+        if (!o) continue
+        const c = o.clone(true)
+        if (zero) c.position.set(0, c.position.y, 0)
+        root.add(c)
+      }
+    } else root = scene.clone(true)
+    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true } })
+    return root
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, pick?.join(), zero])
+  useEffect(() => { onReady?.(obj) }, [obj, onReady])
+  return <group {...props}><primitive object={obj} /></group>
+}
+const TEX = (f: string) => `${BASE}room3d/${f}.jpg`
+function useTiled(files: string[], rx: number, ry: number) {
+  const t = useTexture(files.map(TEX))
+  useMemo(() => t.forEach((x, i) => {
+    x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rx, ry); x.anisotropy = 8
+    if (i === 0 && files[0].endsWith('diff')) x.colorSpace = THREE.SRGBColorSpace
+  }), [t, rx, ry, files])
+  return t
+}
 
 /* ---------- canvas textures ---------- */
 function useCanvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void | Promise<void>, deps: unknown[]) {
@@ -302,11 +336,13 @@ function CloudBank({ day }: { day: number }) {
 const WALL = '#f1ece4'
 function Room({ day, lamp }: { day: number; lamp: boolean }) {
   const wallCol = mix('#b9b4ad', WALL, Math.max(day, lamp ? 0.55 : 0.25))
-  const wall = <meshStandardMaterial color={wallCol} roughness={0.95} />
+  const [wallNor] = useTiled(['beige_wall_001_nor'], 2, 2)
+  const [fDiff, fNor, fRough] = useTiled(['laminate_floor_02_diff', 'laminate_floor_02_nor', 'laminate_floor_02_rough'], 3, 2.8)
+  const wall = <meshStandardMaterial color={wallCol} roughness={0.95} normalMap={wallNor} normalScale={new THREE.Vector2(0.35, 0.35)} />
   return (
     <group>
       {/* floor, rug, ceiling */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[6, 5.6]} /><meshStandardMaterial color="#b98d62" roughness={0.7} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[6, 5.6]} /><meshStandardMaterial map={fDiff} normalMap={fNor} roughnessMap={fRough} color="#e6d6c4" /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.2, 0.005, -0.6]} receiveShadow><planeGeometry args={[2.4, 1.6]} /><meshStandardMaterial color="#d9cbb8" roughness={1} /></mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 2.9, 0]}><planeGeometry args={[6, 5.6]} />{wall}</mesh>
       {/* back wall with a window opening: x -1.7..1.7, y 0.85..2.55 */}
@@ -374,21 +410,17 @@ function Curtain({ x, phase }: { x: number; phase: number }) {
 }
 
 function Desk() {
-  const wood = <meshStandardMaterial color="#c9a57a" roughness={0.6} />
+  const [dDiff, dNor, dRough] = useTiled(['oak_veneer_01_diff', 'oak_veneer_01_nor', 'oak_veneer_01_rough'], 1.6, 0.6)
   const leg = <meshStandardMaterial color="#2d2f33" metalness={0.4} roughness={0.5} />
   return (
     <group>
-      <RoundedBox args={[1.9, 0.04, 0.75]} radius={0.012} position={[0, 0.74, -1.95]} castShadow receiveShadow>{wood}</RoundedBox>
+      <RoundedBox args={[1.9, 0.04, 0.75]} radius={0.012} position={[0, 0.74, -1.95]} castShadow receiveShadow>
+        <meshStandardMaterial map={dDiff} normalMap={dNor} roughnessMap={dRough} />
+      </RoundedBox>
       {[[-0.9, -2.27], [0.9, -2.27], [-0.9, -1.63], [0.9, -1.63]].map(([x, z], i) => (
         <mesh key={i} position={[x, 0.36, z]} castShadow><boxGeometry args={[0.04, 0.72, 0.04]} />{leg}</mesh>
       ))}
-      {/* chair, pushed in a little */}
-      <group position={[-1.55, 0, -0.55]} rotation={[0, 1.2, 0]}>
-        <RoundedBox args={[0.5, 0.07, 0.48]} radius={0.03} position={[0, 0.47, 0]} castShadow><meshStandardMaterial color="#3a3f47" /></RoundedBox>
-        <RoundedBox args={[0.48, 0.55, 0.06]} radius={0.03} position={[0, 0.82, 0.24]} rotation={[0.12, 0, 0]} castShadow><meshStandardMaterial color="#3a3f47" /></RoundedBox>
-        <mesh position={[0, 0.23, 0]}><cylinderGeometry args={[0.03, 0.03, 0.44]} />{leg}</mesh>
-        <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.28, 0.28, 0.03, 5]} />{leg}</mesh>
-      </group>
+      <Suspense fallback={null}><Model name="mid_century_lounge_chair" position={[2.35, 0, 1.05]} rotation={[0, -2.2, 0]} /></Suspense>
     </group>
   )
 }
@@ -434,64 +466,42 @@ function Laptop() {
 }
 
 function Notebooks() {
-  const books: [string, number][] = [['#2f8f6b', 0], ['#2a86b8', 0.08], ['#e0b13e', -0.05]]
   return (
     <Hotspot id="notebooks">
-      <group position={[0.66, 0.76, -1.85]} rotation={[0, -0.25, 0]}>
-        {books.map(([c, r], i) => (
-          <RoundedBox key={i} args={[0.24, 0.018, 0.31]} radius={0.004} position={[0, 0.01 + i * 0.02, 0]} rotation={[0, r, 0]} castShadow>
-            <meshStandardMaterial color={c} roughness={0.8} />{i === 2 && <Glow />}
-          </RoundedBox>
-        ))}
-      </group>
+      <Suspense fallback={null}>
+        <Model name="office_notepads" pick={['office_notepads_a4_stack']} zero position={[0.62, 0.76, -1.88]} rotation={[0, -0.3, 0]} scale={0.9} />
+        <Model name="office_notepads" pick={['office_notepads_yellow_pad']} zero position={[0.6, 0.79, -1.84]} rotation={[0, -0.1, 0]} scale={0.9} />
+        <Model name="stationery_supplies" pick={['stationery_supplies_pencilcup']} zero position={[0.86, 0.79, -2.05]} />
+      </Suspense>
     </Hotspot>
   )
 }
 
 function Lamp({ on }: { on: boolean }) {
-  const metal = <meshStandardMaterial color="#efe7d6" roughness={0.5} metalness={0.2} />
   return (
     <Hotspot id="lamp">
-      <group position={[0.8, 0.76, -2.2]}>
-        <mesh position={[0, 0.01, 0]}><cylinderGeometry args={[0.08, 0.09, 0.02, 24]} />{metal}</mesh>
-        <mesh position={[0, 0.25, 0]} rotation={[0, 0, 0.15]}><cylinderGeometry args={[0.012, 0.012, 0.5]} />{metal}</mesh>
-        <mesh position={[-0.12, 0.52, 0.04]} rotation={[0.3, 0, 1.05]}><cylinderGeometry args={[0.012, 0.012, 0.34]} />{metal}</mesh>
-        <mesh position={[-0.26, 0.56, 0.12]} rotation={[0.6, 0, 0.5]}>
-          <coneGeometry args={[0.09, 0.14, 24, 1, true]} />
-          <meshStandardMaterial color="#efe7d6" side={THREE.DoubleSide} emissive="#ffd9a0" emissiveIntensity={on ? 0.6 : 0} />
-          <Glow />
-        </mesh>
-        {on && <pointLight position={[-0.27, 0.5, 0.12]} intensity={1.6} distance={3.2} decay={2} color="#ffcf8a" />}
+      <group position={[0.75, 0.76, -2.25]} rotation={[0, LAMP_ROT, 0]}>
+        <Suspense fallback={null}><Model name="desk_lamp_arm_01" /></Suspense>
+        {on && <pointLight position={LAMP_BULB} intensity={1.8} distance={3.2} decay={2} color="#ffcf8a" />}
       </group>
     </Hotspot>
   )
 }
+const LAMP_ROT = Math.PI / 2
+const LAMP_BULB: [number, number, number] = [-0.05, 0.55, -0.3]
 
 function Plant() {
-  const g = useRef<THREE.Group>(null)
+  const leaves = useRef<THREE.Object3D | null>(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    g.current!.children.forEach((c, i) => { c.rotation.z = Math.sin(t * 1.1 + i) * 0.05; c.rotation.x = Math.cos(t * 0.8 + i * 1.7) * 0.04 })
+    if (leaves.current) { leaves.current.rotation.z = Math.sin(t * 1.1) * 0.025; leaves.current.rotation.x = Math.cos(t * 0.8) * 0.02 }
   })
-  const leaves = useMemo(() => Array.from({ length: 11 }, (_, i) => {
-    const a = (i / 11) * Math.PI * 2
-    return { a, tilt: 0.5 + (i % 3) * 0.2, len: 0.55 + (i % 4) * 0.12 }
-  }), [])
   return (
-    <group position={[1.35, 0, -2.15]}>
-      <mesh position={[0, 0.2, 0]} castShadow><cylinderGeometry args={[0.17, 0.13, 0.4, 24]} /><meshStandardMaterial color="#d8d2c8" /></mesh>
-      <group ref={g} position={[0, 0.38, 0]}>
-        {leaves.map((l, i) => (
-          <group key={i} rotation={[0, l.a, 0]}>
-            <group rotation={[0, 0, l.tilt]}>
-              <mesh position={[0, l.len / 2, 0]} scale={[0.07, l.len / 2, 0.012]} castShadow>
-                <sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color={i % 2 ? '#3f7d4a' : '#4f9459'} roughness={0.8} />
-              </mesh>
-            </group>
-          </group>
-        ))}
-      </group>
-    </group>
+    <Suspense fallback={null}>
+      <Model name="potted_plant_02" position={[1.4, 0, -2.15]} scale={1.35} onReady={(o) => { leaves.current = o.getObjectByName('potted_plant_02_leaves') ?? null }} />
+      <Model name="potted_plant_04" position={[-1.2, 0.84, -2.47]} />
+      <Model name="modern_ceiling_lamp_01" position={[0.1, 2.9 - 1.173, -1.3]} />
+    </Suspense>
   )
 }
 
@@ -509,37 +519,24 @@ function Corkboard() {
   )
 }
 
+const BOOKS = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => `book_encyclopedia_set_01_book${String(a + i).padStart(2, '0')}`)
 function Shelf() {
-  const books = useMemo(() => {
-    let s = 5
-    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
-    const out: { y: number; z: number; h: number; w: number; c: string; lean: number }[] = []
-    for (const y of [1.08, 1.5, 1.92]) {
-      let z = -0.95
-      while (z < 0.05) {
-        const w = 0.03 + rnd() * 0.04
-        const h = 0.2 + rnd() * 0.12
-        out.push({ y, z: z + w / 2, h, w, c: ['#7b2d26', '#2f4b7c', '#c9a227', '#3d6b4f', '#e7e1d6', '#1f1f1f', '#a0522d'][Math.floor(rnd() * 7)], lean: rnd() < 0.08 ? 0.25 : 0 })
-        z += w + 0.004
-      }
-    }
-    return out
-  }, [])
   return (
     <Hotspot id="shelf">
-      <group position={[-2.84, 0, -0.45]}>
-        {[0.95, 1.37, 1.79, 2.2].map((y, i) => (
-          <mesh key={i} position={[0, y, 0]} castShadow receiveShadow><boxGeometry args={[0.3, 0.03, 1.1]} /><meshStandardMaterial color="#e9e3da" />{i === 1 && <Glow />}</mesh>
-        ))}
-        {books.map((b, i) => (
-          <mesh key={i} position={[0.02, b.y - 0.13 + b.h / 2, b.z + 0.45]} rotation={[b.lean, 0, 0]} castShadow>
-            <boxGeometry args={[0.2, b.h, b.w]} /><meshStandardMaterial color={b.c} roughness={0.85} />
-          </mesh>
-        ))}
+      <group position={[-2.8, 0, -0.45]} rotation={[0, SHELF_ROT, 0]}>
+        <Suspense fallback={null}>
+          <Model name="wooden_display_shelves_01" />
+          {SHELF_CUBBIES.map(([y, z, a, b], i) => (
+            <Model key={i} name="book_encyclopedia_set_01" pick={BOOKS(a, b)} position={[0.0, y, z + 0.1 + 0.0265 * (a - 1)]} rotation={[0, Math.PI / 2, 0]} />
+          ))}
+        </Suspense>
       </group>
     </Hotspot>
   )
 }
+const SHELF_ROT = 0
+// [shelf floor y, cubby centre z, first book, last book]
+const SHELF_CUBBIES: [number, number, number, number][] = [[0.42, -0.36, 2, 9], [0.42, 0, 10, 17], [0.42, 0.36, 1, 6], [0.81, -0.36, 9, 16], [0.81, 0, 1, 5], [0.81, 0.36, 3, 10], [1.2, -0.36, 3, 10], [1.2, 0.36, 11, 16]]
 
 function RightWall() {
   return (
@@ -551,11 +548,6 @@ function RightWall() {
         <mesh position={[-0.05, 1.0, 0.34]}><boxGeometry args={[0.04, 0.03, 0.14]} /><meshStandardMaterial color="#b0b0b0" metalness={0.8} roughness={0.3} /></mesh>
         <mesh position={[-0.35, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.55, 0.9]} /><meshStandardMaterial color="#6d6458" /></mesh>
       </group>
-      {/* coat hooks */}
-      {[-0.3, -0.05].map((z, i) => (
-        <mesh key={i} position={[2.93, 1.7, z]}><sphereGeometry args={[0.03, 10, 8]} /><meshStandardMaterial color="#2d2f33" /></mesh>
-      ))}
-      <mesh position={[2.86, 1.35, -0.3]}><capsuleGeometry args={[0.09, 0.42, 6, 12]} /><meshStandardMaterial color="#3d5a73" roughness={1} /></mesh>
       {/* framed print: Angkor skyline at dusk */}
       <group position={[2.96, 1.6, 0.9]} rotation={[0, -Math.PI / 2, 0]}>
         <mesh><boxGeometry args={[0.9, 0.62, 0.03]} /><meshStandardMaterial color="#2b2b2b" /></mesh>
@@ -565,6 +557,7 @@ function RightWall() {
           <mesh key={i} position={[x, -0.05 + h / 2, 0.019]}><planeGeometry args={[0.06 + (i === 2 ? 0.03 : 0), h]} /><meshStandardMaterial color="#3a2a30" /></mesh>
         ))}
       </group>
+      <Suspense fallback={null}><Model name="wall_clock" position={[2.97, 2.05, -0.2]} rotation={[0, -Math.PI / 2, 0]} /></Suspense>
       {/* floor lamp in the corner */}
       <group position={[2.6, 0, 2.2]}>
         <mesh position={[0, 0.75, 0]}><cylinderGeometry args={[0.015, 0.015, 1.5]} /><meshStandardMaterial color="#2d2f33" /></mesh>
@@ -583,6 +576,10 @@ function Bed() {
       <RoundedBox args={[0.7, 0.14, 0.4]} radius={0.06} position={[-0.42, 0.48, -0.78]} castShadow><meshStandardMaterial color="#fbfaf7" /></RoundedBox>
       <RoundedBox args={[0.7, 0.14, 0.4]} radius={0.06} position={[0.42, 0.48, -0.78]} castShadow><meshStandardMaterial color="#fbfaf7" /></RoundedBox>
       <mesh position={[0, 0.6, -1.06]}><boxGeometry args={[1.85, 0.8, 0.06]} /><meshStandardMaterial color="#b98d62" /></mesh>
+      <Suspense fallback={null}>
+        <Model name="side_table_01" position={[1.3, 0, -0.75]} />
+        <Model name="alarm_clock_01" position={[1.3, 0.548, -0.8]} rotation={[0, 0.5, 0]} />
+      </Suspense>
     </group>
   )
 }
